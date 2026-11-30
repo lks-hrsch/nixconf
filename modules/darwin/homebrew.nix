@@ -52,6 +52,7 @@ _: {
         "firefox"
         "postman"
         "rustdesk"
+        "signal"
         "spotify"
         "syncthing-app"
         "vlc"

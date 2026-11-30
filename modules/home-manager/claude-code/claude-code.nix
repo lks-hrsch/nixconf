@@ -135,6 +135,15 @@ _: {
         sed -i 's/^set -eu$/set -eu\nexport DO_NOT_TRACK=1/' $scripts/impeccable
         grep -q '^export DO_NOT_TRACK=1$' $scripts/impeccable
       '';
+
+      # 1Password Developer Environments MCP (stable branch, as Anthropic's directory serves it).
+      # Runs the desktop app's 1password-mcp; needs Settings > Developer > "Integrate with MCP clients".
+      onepassword = pkgs.fetchFromGitHub {
+        owner = "1Password";
+        repo = "1password-claude-plugin";
+        rev = "006cacaf0b96995fb96a0c1266aa28b259add85f"; # 0.2.2
+        hash = "sha256-XyC9IhrTgV2mwBDt1iqijpCqIeSdySQs7/wtaMWi+Uo=";
+      };
     in
     {
       imports = [ ../../../overlays/uv-module.nix ];
@@ -220,6 +229,7 @@ _: {
             inherit claude-mem;
             inherit ponytail;
             inherit impeccable;
+            "1password" = onepassword;
           };
 
           plugins = [
@@ -233,6 +243,7 @@ _: {
             claude-mem-customised
             ponytail-customised
             impeccable-plugin
+            onepassword
           ];
 
           lspServers = {
