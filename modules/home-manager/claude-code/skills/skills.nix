@@ -1,8 +1,7 @@
-# Declarative agent skills shared across claude-code and opencode.
+# Declarative agent skills for Claude Code.
 #
 # Each skill pins a GitHub source; the fetched store path is handed to the native
-# home-manager options programs.{claude-code,opencode}.skills, which symlink it
-# into ~/.claude/skills/<name> and $XDG_CONFIG_HOME/opencode/skills/<name>.
+# home-manager option programs.claude-code.skills, which symlinks it into ~/.claude/skills/<name>.
 #
 # To add a skill:
 #   1. nix run nixpkgs#nix-prefetch-github -- <owner> <repo>
@@ -11,18 +10,18 @@
 _: {
   flake.modules.homeManager.skills =
     {
+      config,
       lib,
       pkgs,
       ...
     }:
     let
-      # mattpocock/skills is pinned once; every mattpocock skill below points into a different
-      # subdir of the same rev.
+      # mattpocock/skills is pinned once;
       mattpocockSkills = {
         owner = "mattpocock";
         repo = "skills";
-        rev = "6f7f7831a625f040a8e06a0e7954826b87ce775a";
-        hash = "sha256-kM/OK6+kbTHzlN5d6wjL9hM80lolcSCoO8A1oRvEJEU=";
+        rev = "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777";
+        hash = "sha256-zSTPPKKHqIUP6wuTnUIVAudiBkyABNVHiwRk3flawY8=";
       };
 
       mattpocock =
@@ -92,37 +91,53 @@ _: {
         }/${s.subdir}"
       ) skills;
 
-      # graphify ships one SKILL.md per agent (skill.md, skill-opencode.md) plus per-agent references/,
-      # so postFetch reshapes the repo into the layout `graphify install --platform <agent>` writes
-      # (minus its .graphify_version stamp). Bump the version with its hash: it also pins the CLI below.
-      graphifyVersion = "0.9.120";
+      # graphify ships one SKILL.md per agent plus per-agent references/, so postFetch keeps the Claude
+      # pair in the layout `graphify install` writes (minus its .graphify_version stamp). Bump the
+      # version with its hash: it also pins the CLI and the hooks below.
+      graphifyVersion = "0.9.123";
       graphify = pkgs.fetchFromGitHub {
         name = "graphify-skills-${graphifyVersion}";
         owner = "Graphify-Labs";
         repo = "graphify";
         rev = "v${graphifyVersion}";
-        hash = "sha256-BYbDcEQGZGAlhaGnOZWwdGhu6GY8wo7cYzO+SVy5lHE=";
+        hash = "sha256-X8wILY9XXA4an022Kc2QE1TOnMLatXVd8cHV7aIwylk=";
         postFetch = ''
           tmp=$(mktemp -d)
-          for agent in claude opencode; do
-            mkdir $tmp/$agent
-            mv $out/graphify/skills/$agent/references $tmp/$agent/references
-          done
-          mv $out/graphify/skill.md $tmp/claude/SKILL.md
-          mv $out/graphify/skill-opencode.md $tmp/opencode/SKILL.md
+          mv $out/graphify/skills/claude/references $tmp/references
+          mv $out/graphify/skill.md $tmp/SKILL.md
           rm -rf $out
           mv $tmp $out
         '';
+      };
+      # The uv tool below installs the CLI here; hooks need an absolute path, as `graphify install` writes.
+      graphifyBin = "${config.home.homeDirectory}/.local/bin/graphify";
+      graphifyHook = matcher: verb: {
+        inherit matcher;
+        hooks = [
+          {
+            type = "command";
+            command = "${graphifyBin} hook-guard ${verb}";
+            timeout = 10;
+          }
+        ];
       };
     in
     {
       programs = {
         claude-code.skills = skillPaths // {
-          graphify = "${graphify}/claude";
+          graphify = "${graphify}";
           reflect = ./reflect;
         };
-        opencode.skills = skillPaths // {
-          graphify = "${graphify}/opencode";
+
+        # The hooks of graphify's Claude plugin (hooks/hooks.json), on the uv-installed CLI instead of
+        # uvx. They nudge toward `graphify query` when the repo has a graph-out/graph.json, never block
+        # (GRAPHIFY_HOOK_STRICT unset), and fail open; compact resets the per-session nudge budget.
+        claude-code.settings.hooks = {
+          PreToolUse = [
+            (graphifyHook "Bash|Grep" "search")
+            (graphifyHook "Read|Glob" "read")
+          ];
+          SessionStart = [ (graphifyHook "compact" "compact") ];
         };
 
         # graphify CLI the skill drives: PyPI package `graphifyy`, command `graphify`.

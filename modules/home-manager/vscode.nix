@@ -32,7 +32,6 @@
 
         # AI Tools
         "anthropic.claude-code"
-        "sst-dev.opencode"
 
         # nix extensions
         "jnoortheen.nix-ide"

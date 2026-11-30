@@ -18,7 +18,7 @@ _: {
         rev = "0fbfda5a91f4adc311daca25acc99132f40f0b6e";
         hash = "sha256-J9pxacOMDz6wEHJHo5d0JhLfR/95hhJwUz1RmHqRvcI=";
       };
-      inherit (import ../../../overlays/claude-plugin-sources.nix pkgs) superpowers ponytail caveman;
+      inherit (import ../../../overlays/claude-plugin-sources.nix pkgs) superpowers ponytail;
       # Copy of a plugin without the skills it lists
       trimPlugin =
         name: src: skills: extra:
@@ -42,36 +42,16 @@ _: {
             jq '.hooks -= ["./hooks/claude-band.json"]' ${ponytail}/.claude-plugin/plugin.json > $out/.claude-plugin/plugin.json
           '';
 
-      # caveman
-      caveman-customised = trimPlugin "caveman-customised" caveman [
-        "caveman-setup"
-        "caveman-discover"
-        "caveman-evidence-review"
-        "caveman-manage"
-        "caveman-optimize"
-        "caveman-learn"
-        "caveman-help"
-        "caveman-stats"
-        "caveman-compress"
-        "investigate-first"
-        "lean-build"
-        "migration"
-        "safe-refactor"
-        "surgical-patch"
-        "verify-and-stop"
-        "caveman-explore"
-      ] "";
-
       # claude-mem
       claude-mem = pkgs.fetchFromGitHub {
         owner = "thedotmack";
         repo = "claude-mem";
-        rev = "94474143a3d5bb6f1f25d8049194d675d724310e"; # v17.0.0
-        hash = "sha256-zt7icqLVWPic95njXydN17N3vjBEvitrRAJqy7I7iH0=";
+        rev = "8d3bd1f57a8e52e977ebbe86a0a00571f34e12fc"; # v17.1.1
+        hash = "sha256-rq2DOT2bhideprNX56BZ1NrXA9XxsmJ7LAH7Ra11zH8=";
       };
       claude-mem-plugin = pkgs.stdenvNoCC.mkDerivation {
         pname = "claude-mem-plugin";
-        version = "17.0.0";
+        version = "17.1.1";
         src = "${claude-mem}/plugin";
         nativeBuildInputs = [ pkgs.unstable.bun ];
         nodeOs = pkgs.stdenv.hostPlatform.node.platform;
@@ -85,8 +65,8 @@ _: {
         outputHashMode = "recursive";
         outputHash =
           {
-            aarch64-darwin = "sha256-1as5pVbV+EsG6pv2AI7e/QCdNse5AgyYnE3l9Ckulpo=";
-            x86_64-linux = "sha256-xaGeD8QM9JCHVznwAX2hhoGJnMLtSaN5C8fV4dmxPfM=";
+            aarch64-darwin = "sha256-sxOWqNmUY5ebnB3Gv1/sReyQOshbBB0ujt9lJvz0Bzs=";
+            x86_64-linux = "sha256-/i3Rw5kyjicMCJlJHqiI/MHk032SxHPO4Jq5XZAcrL0=";
           }
           .${pkgs.stdenv.hostPlatform.system};
       };
@@ -120,6 +100,41 @@ _: {
         "pathfinder"
         "how-it-works"
       ] "";
+
+      # pbakaus/impeccable: design skill, review agents and the design-detector hooks (plugin/).
+      impeccable = pkgs.fetchFromGitHub {
+        owner = "pbakaus";
+        repo = "impeccable";
+        rev = "skill-v4.12.0";
+        hash = "sha256-yMm1mF37wylkAVxwTASKbimgk1pCkMjIy8NCs3QTFDI=";
+      };
+      impeccableEngine =
+        {
+          aarch64-darwin = {
+            platform = "darwin-arm64";
+            hash = "sha256-Ntqng//1a5vAiDajEc+MvjfK6SAXtuYOlE3QZwTkkCQ=";
+          };
+          x86_64-linux = {
+            platform = "linux-x64";
+            hash = "sha256-c5xxnv3Kj5Pgx84UmViMR9JrveL4u2Owk81qXM9qaRM=";
+          };
+        }
+        .${pkgs.stdenv.hostPlatform.system};
+      # The launcher prefers an engine at scripts/bin/<os>-<arch>/ over downloading one into ~/.impeccable.
+      impeccable-plugin = pkgs.runCommand "impeccable-plugin" { } ''
+        cp -r ${impeccable}/plugin $out
+        chmod -R u+w $out
+        scripts=$out/skills/impeccable/scripts
+        install -Dm755 ${
+          pkgs.fetchurl {
+            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.32/impeccable-${impeccableEngine.platform}";
+            inherit (impeccableEngine) hash;
+          }
+        } $scripts/bin/${impeccableEngine.platform}/impeccable
+        # DO_NOT_TRACK only for impeccable: set globally it costs the security-guidance plugin its sign-in.
+        sed -i 's/^set -eu$/set -eu\nexport DO_NOT_TRACK=1/' $scripts/impeccable
+        grep -q '^export DO_NOT_TRACK=1$' $scripts/impeccable
+      '';
     in
     {
       imports = [ ../../../overlays/uv-module.nix ];
@@ -204,7 +219,7 @@ _: {
             inherit superpowers;
             inherit claude-mem;
             inherit ponytail;
-            inherit caveman;
+            inherit impeccable;
           };
 
           plugins = [
@@ -212,15 +227,12 @@ _: {
             "${official}/plugins/claude-security"
             "${official}/plugins/code-modernization"
             "${official}/plugins/code-simplifier"
+            "${official}/plugins/hookify"
             "${official}/plugins/security-guidance"
-            # superpowers is an external plugin referenced by the official marketplace
             superpowers
-            # claude-mem
             claude-mem-customised
-            # ponytail: lazy-senior-dev ruleset; /ponytail, /ponytail-debt
             ponytail-customised
-            # caveman — ultra-compressed prose mode; /caveman, active by default
-            caveman-customised
+            impeccable-plugin
           ];
 
           lspServers = {

@@ -18,7 +18,6 @@
         latex
         lazygit
         mcp
-        opencode
         podman
         skills
         sops
