@@ -311,7 +311,21 @@ _: {
             spinnerTipsEnabled = false;
             teammateMode = "auto";
             preferredNotifChannel = "terminal_bell";
+            inputNeededNotifEnabled = true;
+            agentPushNotifEnabled = true;
             cleanupPeriodDays = 30;
+
+            autoCompactWindow = 200000; # Compact at 200K instead of near the 1M window: long contexts degrade quality and re-read a huge prefix each turn.
+            attribution.sessionUrl = false;
+
+            # claude.ai account skills, plugins and unused connectors stay out of Claude Code.
+            syncClaudeAiSkills = false;
+            syncClaudeAiPlugins = false;
+            deniedMcpServers = [
+              { serverName = "claude.ai Spotify"; }
+              { serverName = "claude.ai Mermaid Chart"; }
+              { serverName = "claude.ai Microsoft Learn"; }
+            ];
 
             # Claude Code's macOS system-store lookup fails on this machine (no TLS interception;
             # Apple curl + bundled store verify fine). Remove once the bug is fixed.

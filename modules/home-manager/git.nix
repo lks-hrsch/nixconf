@@ -33,6 +33,18 @@ _: {
           commit = {
             gpgsign = true;
           };
+          merge.conflictStyle = "zdiff3";
+          rerere.enabled = true;
+          push.autoSetupRemote = true;
+          fetch.prune = true;
+          rebase = {
+            autoSquash = true;
+            autoStash = true;
+          };
+          diff = {
+            algorithm = "histogram";
+            colorMoved = "default";
+          };
         };
       };
     };

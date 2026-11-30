@@ -59,6 +59,7 @@ _: {
                 history = {
                   expireDuplicatesFirst = true;
                   ignoreDups = true;
+                  extended = true; # timestamps
                 };
                 shellAliases = lib.optionalAttrs pkgs.stdenv.isLinux {
                   netbird = "netbird-wt0";

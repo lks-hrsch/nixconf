@@ -29,10 +29,9 @@ _: {
         clearDefaultKeybinds = true;
         settings = {
           command = "${tmuxLauncher}";
-          # closing a window only detaches tmux
           confirm-close-surface = false;
-          # otherwise every window opened after a VS Code one inherits its folder
           window-inherit-working-directory = false;
+          bell-features = "system,attention,title";
           keybind =
             fontKeys
             ++ (

@@ -45,6 +45,7 @@ in
             security.pam.services.sudo_local = {
               touchIdAuth = true;
               watchIdAuth = true;
+              reattach = true; # pam_reattach: Touch ID also works for sudo inside tmux
             };
 
             networking = {
@@ -68,6 +69,7 @@ in
                 CustomUserPreferences = {
                   "com.apple.desktopservices" = {
                     DSDontWriteNetworkStores = true;
+                    DSDontWriteUSBStores = true;
                   };
                 };
                 dock = {
@@ -95,6 +97,10 @@ in
                   FXPreferredViewStyle = "Nlsv";
                   FXRemoveOldTrashItems = true;
                   ShowPathbar = true;
+                  ShowStatusBar = true;
+                  _FXShowPosixPathInTitle = true;
+                  _FXSortFoldersFirst = true;
+                  FXDefaultSearchScope = "SCcf"; # search the current folder
                 };
                 loginwindow = {
                   DisableConsoleAccess = true;

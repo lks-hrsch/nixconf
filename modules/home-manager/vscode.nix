@@ -50,8 +50,31 @@
 
         "editor.formatOnSave" = true;
         "editor.formatOnPaste" = true;
-        "editor.aiStats.enabled" = true;
+        "files.insertFinalNewline" = true;
         "workbench.editorLargeFileConfirmation" = 100; # 100 MB
+
+        # Nix installs extensions read-only and pins their versions, so VS Code can never update them.
+        "extensions.autoCheckUpdates" = false;
+        "extensions.autoUpdate" = "off";
+        "extensions.ignoreRecommendations" = true;
+
+        "js/ts.updateImportsOnFileMove.enabled" = "always";
+        # superpowers snapshot trees (~9k files, rewritten during agent runs) kept the file watcher at 300% CPU
+        "files.watcherExclude" = {
+          "**/.superpowers/**" = true;
+        };
+        # Setting this replaces VS Code's default list, so the defaults (1.147) are repeated; biomejs.dev is the addition.
+        "json.schemaDownload.trustedDomains" = {
+          "https://schemastore.azurewebsites.net/" = true;
+          "https://raw.githubusercontent.com/microsoft/vscode/" = true;
+          "https://raw.githubusercontent.com/devcontainers/spec/" = true;
+          "https://www.schemastore.org/" = true;
+          "https://json.schemastore.org/" = true;
+          "https://spec.openapis.org/" = true;
+          "https://json-schema.org/" = true;
+          "https://developer.microsoft.com/json-schemas/" = true;
+          "https://biomejs.dev" = true;
+        };
 
         "diffEditor.ignoreTrimWhitespace" = false;
 
@@ -79,13 +102,9 @@
         "github.copilot.nextEditSuggestions.fixes" = true;
         "github.copilot.chat.codesearch.enabled" = true;
         "github.copilot.chat.githubMcpServer.enabled" = true;
-        "github.copilot.chat.newWorkspace.useContext7" = true;
-        "github.copilot.chat.gpt54ConcisePrompt.enabled" = true;
-        "github.copilot.chat.gpt54LargePrompt.enabled" = true;
         "github.copilot.chat.switchAgent.enabled" = true;
         "github.copilot.chat.agent.backgroundTodoAgent.enabled" = true;
 
-        "chat.disableAIFeatures" = false;
         "chat.mcp.gallery.enabled" = true;
         "chat.mcp.discovery.enabled" = {
           "claude-desktop" = true;
@@ -95,8 +114,6 @@
         "chat.tools.compressOutput.enabled" = true;
 
         "claudeCode.hideOnboarding" = true;
-        # Claude runs in Ghostty/tmux (connect with /ide); the extension uses its own panel, never the integrated terminal
-        "claudeCode.useTerminal" = false;
 
         # terminals open in Ghostty, not the integrated terminal
         "terminal.explorerKind" = "external";
@@ -203,6 +220,15 @@
                   "implementAbstractClasses" = true;
                   "generateSymbol" = true;
                   "convertFormatString" = true;
+                };
+
+                # Ruff is installed in this profile only; the .ruff actions keep Pylance's organiser from also running.
+                "[python]" = {
+                  "editor.defaultFormatter" = "charliermarsh.ruff";
+                  "editor.codeActionsOnSave" = {
+                    "source.fixAll.ruff" = "explicit";
+                    "source.organizeImports.ruff" = "explicit";
+                  };
                 };
               };
               keybindings = defaultKeybindings;
