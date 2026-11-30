@@ -14,6 +14,7 @@ in
       imports = [
         top.flake.modules.nixos.alloy
         top.flake.modules.nixos.boot
+        top.flake.modules.nixos.hostGuard
         top.flake.modules.nixos.internationalisation
         top.flake.modules.nixos.lazygit
         top.flake.modules.nixos.nixvim
