@@ -86,6 +86,7 @@ _: {
               web-devicons.enable = true;
               blink-cmp.enable = true;
               tmux-navigator.enable = true;
+              diffview.enable = true; # :DiffviewOpen
 
               # Claude runs in a tmux pane (`claude --ide`), the plugin only serves the IDE websocket.
               claudecode = {

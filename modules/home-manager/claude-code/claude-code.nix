@@ -315,7 +315,7 @@ _: {
             agentPushNotifEnabled = true;
             cleanupPeriodDays = 30;
 
-            autoCompactWindow = 200000; # Compact at 200K instead of near the 1M window: long contexts degrade quality and re-read a huge prefix each turn.
+            autoCompactWindow = 300000; # Compact at 300K instead of near the 1M window: long contexts degrade quality and re-read a huge prefix each turn.
             attribution.sessionUrl = false;
 
             # claude.ai account skills, plugins and unused connectors stay out of Claude Code.

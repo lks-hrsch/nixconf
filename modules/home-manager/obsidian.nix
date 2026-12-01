@@ -59,7 +59,7 @@ in
     {
       programs.obsidian = {
         enable = true;
-        package = pkgs.unstable.obsidian; # track unstable for the latest app
+        package = pkgs.unstable.obsidian;
 
         # Official Obsidian CLI (`cli: true` in obsidian.json).
         cli.enable = true;

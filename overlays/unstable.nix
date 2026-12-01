@@ -44,6 +44,19 @@ _final: prev: {
           else
             p.traefik;
       })
+      # Obsidian's app:// onBeforeRequest handler reads `details.frame.origin`, but Electron leaves `frame`
+      # undefined once the frame navigated or was destroyed -> "Cannot read properties of undefined
+      # (reading 'origin')" main-process dialog. Drop when --replace-fail stops matching upstream.
+      (_: p: {
+        obsidian = p.obsidian.overrideAttrs (old: {
+          preInstall = (old.preInstall or "") + ''
+            asar extract resources/obsidian.asar obsidian-src
+            substituteInPlace obsidian-src/main.js \
+              --replace-fail "C=d.origin," "C=d?.origin,"
+            asar pack obsidian-src resources/obsidian.asar
+          '';
+        });
+      })
     ];
   };
 }
