@@ -109,11 +109,10 @@
 
       xdg = {
         enable = true;
-        userDirs = lib.mkIf pkgs.stdenv.isLinux {
+        userDirs = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
           enable = true;
           createDirectories = true;
-          # Keep exporting XDG session variables (legacy HM default; 26.05 default
-          # flips to false at stateVersion >= "26.05").
+          # Keep exporting XDG session variables (legacy HM default; 26.05 default flips to false at stateVersion >= "26.05").
           setSessionVariables = true;
           extraConfig = {
             # Key format changed in HM 26.05: bare name instead of XDG_<NAME>_DIR.

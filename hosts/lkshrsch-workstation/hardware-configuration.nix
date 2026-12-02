@@ -2,7 +2,7 @@
 ## and may be overwritten by future invocations.  Please make changes
 ## to /etc/nixos/configuration.nix instead.
 
-{ config, ... }:
+{ config, inputs, ... }:
 let
   sshKey = config.repo.constants.sshPublicKey;
 in
@@ -18,6 +18,10 @@ in
     {
       imports = [
         (modulesPath + "/installer/scan/not-detected.nix")
+        "${inputs.nixos-hardware}/gigabyte/b650" # acpi_osi="!Windows 2015" (instant-wake fix)
+        "${inputs.nixos-hardware}/common/cpu/amd/pstate.nix" # amd_pstate=active + microcode
+        "${inputs.nixos-hardware}/common/gpu/nvidia/ada-lovelace"
+        "${inputs.nixos-hardware}/common/pc/ssd" # services.fstrim (already the NixOS default)
       ];
 
       hardware.facter.reportPath =
@@ -53,7 +57,6 @@ in
               hostKeys = [ "/etc/ssh/ssh_host_ed25519_key" ];
               authorizedKeys = [ sshKey ];
             };
-            udhcpc.enable = false;
           };
           # Copy the host private key into the initrd image
           secrets = {
@@ -84,8 +87,6 @@ in
 
         kernelParams = [
           "acpi_enforce_resources=lax"
-          "acpi_osi=\"!Windows 2015\""
-          "amd_pstate=active"
           "nvidia_drm.modeset=1"
           # Override the default /tmp (tmpfs, RAM-backed) with /var/tmp (ZFS, disk-backed) so the
           # VRAM dump on suspend doesn't compete with system RAM when the GPU has large allocations.
@@ -153,6 +154,5 @@ in
         }
       ];
 
-      hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
     };
 }

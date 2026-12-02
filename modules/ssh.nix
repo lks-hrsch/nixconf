@@ -27,7 +27,7 @@ _: {
         let
           # Platform-specific 1Password agent socket path
           onePasswordAgent =
-            if pkgs.stdenv.isLinux then
+            if pkgs.stdenv.hostPlatform.isLinux then
               "~/.1password/agent.sock"
             else
               ''"~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"'';

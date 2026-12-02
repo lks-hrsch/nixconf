@@ -55,7 +55,7 @@ _: {
               };
             };
 
-            launchd.agents.sops-nix = lib.mkIf pkgs.stdenv.isDarwin {
+            launchd.agents.sops-nix = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
               config = {
                 EnvironmentVariables = {
                   PATH = lib.mkForce "/usr/bin:/bin:/usr/sbin:/sbin";

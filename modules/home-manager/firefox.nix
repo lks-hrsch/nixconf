@@ -12,10 +12,10 @@
         # so the 1Password extension can integrate with the desktop app;
         # nix-store Firefox fails 1Password's code-sign/location check.
         # Home-manager still manages the profile below either way.
-        package = if pkgs.stdenv.isDarwin then null else pkgs.unstable.firefox-bin;
+        package = if pkgs.stdenv.hostPlatform.isDarwin then null else pkgs.unstable.firefox-bin;
         # macOS Firefox reads from ~/Library/Application Support/Firefox, not ~/.mozilla/firefox
         configPath =
-          if pkgs.stdenv.isDarwin then "Library/Application Support/Firefox" else ".mozilla/firefox";
+          if pkgs.stdenv.hostPlatform.isDarwin then "Library/Application Support/Firefox" else ".mozilla/firefox";
 
         profiles.${config.flake.users.owner.username} = {
           search = {

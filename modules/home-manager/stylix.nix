@@ -116,11 +116,15 @@ _: {
           };
         };
 
-        cursor = {
+        # Linux-only: stylix's gtk/x11 targets otherwise set home.pointerCursor.* on darwin without a name.
+        cursor = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
           name = "macOS";
           package = pkgs.apple-cursor;
           size = 22;
         };
+
+        # HM forbids nixpkgs.overlays under useGlobalPkgs (hard error from HM 26.11); stylix PR #2531.
+        overlays.enable = false;
 
         targets = {
           firefox = {
@@ -132,7 +136,7 @@ _: {
               config.home.username
             ];
           };
-          gnome.enable = pkgs.stdenv.isLinux; # Only enable GNOME theming on Linux
+          gnome.enable = pkgs.stdenv.hostPlatform.isLinux; # Only enable GNOME theming on Linux
           # Noctalia v5 owns wallpapers; stylix's hyprland target would
           # otherwise force-enable the redundant hyprpaper service, which
           # crashes on monitor disconnect/DPMS events.

@@ -438,11 +438,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1790575596,
-        "narHash": "sha256-DLhUy1dLEZTU/m8WbWJoL0S0rDkx+6XTX06OJ3Iia0Y=",
+        "lastModified": 1796197700,
+        "narHash": "sha256-mQF4LQeAmZuR3H89sKyCvz4EPqppFXH7pScbJPyCp9Q=",
         "owner": "lks-hrsch",
         "repo": "nixos-hardware",
-        "rev": "03dfec8188368c7b3c375ddd8f3f59a5e71047fb",
+        "rev": "e8cf7dcd44b379fae517df8988faa065f76c9abb",
         "type": "github"
       },
       "original": {

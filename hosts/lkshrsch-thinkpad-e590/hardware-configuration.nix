@@ -36,7 +36,6 @@
             "sd_mod"
             "rtsx_pci_sdmmc" # built-in SD card reader
           ];
-          systemd.enable = true; # required for TPM2/FIDO2 LUKS unlock
         };
 
         loader = {

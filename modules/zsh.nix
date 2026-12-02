@@ -6,7 +6,7 @@ _: {
           { pkgs, ... }:
           let
             ghosttyTerminfo =
-              if pkgs.stdenv.isDarwin then pkgs.unstable.ghostty-bin.terminfo else pkgs.unstable.ghostty.terminfo;
+              if pkgs.stdenv.hostPlatform.isDarwin then pkgs.unstable.ghostty-bin.terminfo else pkgs.unstable.ghostty.terminfo;
           in
           {
             environment.shells = with pkgs; [ zsh ];
@@ -61,7 +61,7 @@ _: {
                   ignoreDups = true;
                   extended = true; # timestamps
                 };
-                shellAliases = lib.optionalAttrs pkgs.stdenv.isLinux {
+                shellAliases = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
                   netbird = "netbird-wt0";
                 };
                 # Lock in the legacy default (home directory). HM 26.05 warns that

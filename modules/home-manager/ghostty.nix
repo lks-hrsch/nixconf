@@ -2,7 +2,7 @@ _: {
   flake.modules.homeManager.ghostty =
     { pkgs, lib, ... }:
     let
-      inherit (pkgs.stdenv) isDarwin;
+      inherit (pkgs.stdenv.hostPlatform) isDarwin;
       # Ghostty stays a dumb terminal: every window lands in tmux session "main".
       tmuxLauncher = pkgs.writeShellScript "ghostty-tmux" ''
         tmux=${pkgs.tmux}/bin/tmux

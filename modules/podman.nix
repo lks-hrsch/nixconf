@@ -68,7 +68,7 @@ in
 
           # applehv (vfkit) is the only podman machine provider with Rosetta; libkrun hard-codes it off.
           # Changing provider/rosetta only applies to a machine created afterwards (podman machine rm + init).
-          xdg.configFile."containers/containers.conf" = lib.mkIf pkgs.stdenv.isDarwin {
+          xdg.configFile."containers/containers.conf" = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
             text = ''
               [engine]
               # pin compose to podman-compose: otherwise `podman compose` prefers the
