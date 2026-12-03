@@ -11,12 +11,12 @@ _: {
         text = builtins.readFile ./statusline-command.sh;
         executable = true;
       };
-      # anthropics/claude-plugins-official, pinned to latest main as of 2026-11-25
+      # anthropics/claude-plugins-official, pinned to latest main as of 2026-12-03
       official = pkgs.fetchFromGitHub {
         owner = "anthropics";
         repo = "claude-plugins-official";
-        rev = "0fbfda5a91f4adc311daca25acc99132f40f0b6e";
-        hash = "sha256-J9pxacOMDz6wEHJHo5d0JhLfR/95hhJwUz1RmHqRvcI=";
+        rev = "e599fbcef8b361848e833ec5e3f5de10f450dac7";
+        hash = "sha256-76urMvBlI2hip2604+HeX6rhKWESXZ7XYnXPHsWEZNU=";
       };
       inherit (import ../../../overlays/claude-plugin-sources.nix pkgs) superpowers ponytail;
       # Copy of a plugin without the skills it lists
@@ -46,12 +46,12 @@ _: {
       claude-mem = pkgs.fetchFromGitHub {
         owner = "thedotmack";
         repo = "claude-mem";
-        rev = "8d3bd1f57a8e52e977ebbe86a0a00571f34e12fc"; # v17.1.1
-        hash = "sha256-rq2DOT2bhideprNX56BZ1NrXA9XxsmJ7LAH7Ra11zH8=";
+        rev = "7cf21292dbd4de396a7d71e8b0ca3daf7623d455"; # v17.2.0
+        hash = "sha256-YdaX1+EnVhdNkNKSycxaUtkVdDZ4MsOUW/hp0rOM39M=";
       };
       claude-mem-plugin = pkgs.stdenvNoCC.mkDerivation {
         pname = "claude-mem-plugin";
-        version = "17.1.1";
+        version = "17.2.0";
         src = "${claude-mem}/plugin";
         nativeBuildInputs = [ pkgs.unstable.bun ];
         nodeOs = pkgs.stdenv.hostPlatform.node.platform;
@@ -65,8 +65,8 @@ _: {
         outputHashMode = "recursive";
         outputHash =
           {
-            aarch64-darwin = "sha256-sxOWqNmUY5ebnB3Gv1/sReyQOshbBB0ujt9lJvz0Bzs=";
-            x86_64-linux = "sha256-/i3Rw5kyjicMCJlJHqiI/MHk032SxHPO4Jq5XZAcrL0=";
+            aarch64-darwin = "sha256-yiawEGSfSfW/N+jwkEjIW6WVG2p2DAmWhDivZO3nqus=";
+            x86_64-linux = "sha256-xaCx6lDXJOV7aQvNC/tXAnJJGwxIjf58S7H7uRprWQU=";
           }
           .${pkgs.stdenv.hostPlatform.system};
       };
@@ -105,18 +105,18 @@ _: {
       impeccable = pkgs.fetchFromGitHub {
         owner = "pbakaus";
         repo = "impeccable";
-        rev = "skill-v4.12.0";
-        hash = "sha256-yMm1mF37wylkAVxwTASKbimgk1pCkMjIy8NCs3QTFDI=";
+        rev = "skill-v4.13.1";
+        hash = "sha256-2NCyHkkQUFZBtF+i2VGXnjXB3/uPJu/ot6sR0sMLDc4=";
       };
       impeccableEngine =
         {
           aarch64-darwin = {
             platform = "darwin-arm64";
-            hash = "sha256-Ntqng//1a5vAiDajEc+MvjfK6SAXtuYOlE3QZwTkkCQ=";
+            hash = "sha256-BL+a7F1nGKrBLGdXbWk/7mx+G3LG+pgkirJ6acGNHzQ=";
           };
           x86_64-linux = {
             platform = "linux-x64";
-            hash = "sha256-c5xxnv3Kj5Pgx84UmViMR9JrveL4u2Owk81qXM9qaRM=";
+            hash = "sha256-oR9uYyY8svjnUArqbB+aRhlKftMFwsIgVPFmwBn7gzQ=";
           };
         }
         .${pkgs.stdenv.hostPlatform.system};
@@ -127,7 +127,7 @@ _: {
         scripts=$out/skills/impeccable/scripts
         install -Dm755 ${
           pkgs.fetchurl {
-            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.32/impeccable-${impeccableEngine.platform}";
+            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.35/impeccable-${impeccableEngine.platform}";
             inherit (impeccableEngine) hash;
           }
         } $scripts/bin/${impeccableEngine.platform}/impeccable
@@ -315,7 +315,7 @@ _: {
             agentPushNotifEnabled = true;
             cleanupPeriodDays = 30;
 
-            autoCompactWindow = 300000; # Compact at 300K instead of near the 1M window: long contexts degrade quality and re-read a huge prefix each turn.
+            autoCompactWindow = 400000; # Compact at 400K (upstream default for 1M models since 2.1.334) instead of near the 1M window: long contexts degrade quality and re-read a huge prefix each turn.
             attribution.sessionUrl = false;
 
             # claude.ai account skills, plugins and unused connectors stay out of Claude Code.

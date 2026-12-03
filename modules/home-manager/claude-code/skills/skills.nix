@@ -20,8 +20,8 @@ _: {
       mattpocockSkills = {
         owner = "mattpocock";
         repo = "skills";
-        rev = "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777";
-        hash = "sha256-zSTPPKKHqIUP6wuTnUIVAudiBkyABNVHiwRk3flawY8=";
+        rev = "fe3b143d813e0d9f0b22531e4e4c5f239745d643";
+        hash = "sha256-iN7Ynrt9tr+unpt0f1/hgc09jt/Ob0TnVFA+NRUkIKY=";
       };
 
       mattpocock =
@@ -62,15 +62,15 @@ _: {
           context7-mcp = {
             owner = "upstash";
             repo = "context7";
-            rev = "2c1e8641a99d344a2a016e9aaf4c5c1f4c5c6744"; # ctx7@0.13.0
-            hash = "sha256-JSlo9oqnbvG6lQUREY5PjuVYoDCB4cetld7llZ48m3c=";
+            rev = "a79b264e08bf441ee8f4ef65a27b93783b92d45d"; # ctx7@0.13.1
+            hash = "sha256-73TS4SEp6iQjCeUns0llqgk0Wa+amZI56pxooCFZ9KQ=";
             subdir = "skills/context7-mcp";
           };
           obsidian = {
             owner = "bitbonsai";
             repo = "mcpvault";
-            rev = "5d4e68550e9fe27fc24b9e16d96b8ff5b39355d7"; # v0.18.4
-            hash = "sha256-T+HlU151bA5Gf48v08qq6xsXJoSececlGPkywO/FluA=";
+            rev = "79656b18f73d360d0e80d6b1c58bd959135ca6dd"; # v0.18.9
+            hash = "sha256-FBVtmui1jwEWRfGVJzvyzatqUbnubRf+TGEPIxdePdk=";
             subdir = "skills/obsidian";
           };
         };
@@ -94,7 +94,7 @@ _: {
       # graphify ships one SKILL.md per agent plus per-agent references/, so postFetch keeps the Claude
       # pair in the layout `graphify install` writes (minus its .graphify_version stamp). Bump the
       # version with its hash: it also pins the CLI and the hooks below.
-      graphifyVersion = "0.9.123";
+      graphifyVersion = "0.9.125";
       graphify = pkgs.fetchFromGitHub {
         name = "graphify-skills-${graphifyVersion}";
         owner = "Graphify-Labs";
