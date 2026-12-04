@@ -37,44 +37,56 @@ in
         # Accents echo the cherry-blossom wallpaper (blossom / sky / train);
         # structural roles follow https://nix-community.github.io/stylix/styling.html
         # (base02/03 = selection/unfocused-border ramp, base08 = error).
+        # Palette format 2 (src/theme/fixed_palette_json.cpp): a mode without a
+        # `terminal` table is rejected and noctalia silently falls back to the
+        # builtin palette. `light` is optional — it copies `dark` when absent.
         customPalettes.stylix = {
+          version = 2;
           dark = {
-            mPrimary = colors.base0F; # flamingo — cherry-blossom accent (soft pastel by design)
-            mOnPrimary = colors.base00;
-            mSecondary = colors.base07; # lavender — dusk sky; styleguide "light bg" slot, used as accent here
-            mOnSecondary = colors.base00;
-            mTertiary = colors.base0D; # blue — the train
-            mOnTertiary = colors.base00;
-            mError = colors.base08; # red
-            mOnError = colors.base00;
-            mSurface = colors.base00; # OLED black
-            mOnSurface = colors.base05; # text
-            mSurfaceVariant = colors.base00;
-            mOnSurfaceVariant = colors.base05;
-            mOutline = colors.base03; # surface1 — unfocused borders per styleguide
-            mShadow = colors.base00;
-            mHover = colors.base02; # surface0 — one ramp step above mSurfaceVariant so hover is visible
-            mOnHover = colors.base05;
-          };
-          # Noctalia requires both dark and light sections to accept a custom palette.
-          # This is a dark-only theme so light mirrors dark; light mode is never active.
-          light = {
-            mPrimary = colors.base0F;
-            mOnPrimary = colors.base00;
-            mSecondary = colors.base07;
-            mOnSecondary = colors.base00;
-            mTertiary = colors.base0D;
-            mOnTertiary = colors.base00;
-            mError = colors.base08;
-            mOnError = colors.base00;
-            mSurface = colors.base00;
-            mOnSurface = colors.base05;
-            mSurfaceVariant = colors.base00;
-            mOnSurfaceVariant = colors.base05;
-            mOutline = colors.base03;
-            mShadow = colors.base00;
-            mHover = colors.base02;
-            mOnHover = colors.base05;
+            primary = colors.base0F; # flamingo — cherry-blossom accent (soft pastel by design)
+            on_primary = colors.base00;
+            secondary = colors.base07; # lavender — dusk sky; styleguide "light bg" slot, used as accent here
+            on_secondary = colors.base00;
+            tertiary = colors.base0D; # blue — the train
+            on_tertiary = colors.base00;
+            error = colors.base08; # red
+            on_error = colors.base00;
+            surface = colors.base00; # OLED black
+            on_surface = colors.base05; # text
+            surface_container = colors.base00;
+            on_surface_variant = colors.base05;
+            outline_variant = colors.base03; # surface1 — unfocused borders per styleguide
+            shadow = colors.base00;
+            hover = colors.base02; # surface0 — one ramp step above surface_container so hover is visible
+            on_hover = colors.base05;
+            # Standard base16 terminal mapping (as stylix uses for terminals);
+            # black/white follow Catppuccin's surface1/surface2 ramp.
+            terminal =
+              let
+                normal = {
+                  black = colors.base03;
+                  red = colors.base08;
+                  green = colors.base0B;
+                  yellow = colors.base0A;
+                  blue = colors.base0D;
+                  magenta = colors.base0E;
+                  cyan = colors.base0C;
+                  white = colors.base05;
+                };
+              in
+              {
+                inherit normal;
+                bright = normal // {
+                  black = colors.base04;
+                  white = colors.base07;
+                };
+                foreground = colors.base05;
+                background = colors.base00;
+                cursor = colors.base06;
+                cursor_text = colors.base00;
+                selection_fg = colors.base05;
+                selection_bg = colors.base02;
+              };
           };
         };
 
@@ -85,10 +97,13 @@ in
             avatar_path = "${config.home.homeDirectory}/.face";
             clipboard_enabled = true;
             corner_radius_scale = 0.75;
+            font_family = config.stylix.fonts.sansSerif.name;
             polkit_agent = true;
             settings_show_advanced = true;
 
             animation.enabled = false;
+            greeter_sync.auto_sync = true;
+            launcher.search_position = "top";
 
             panel = {
               control_center_placement = "floating";
@@ -134,6 +149,11 @@ in
             pure_black_dark = true;
 
             templates = {
+              builtin_ids = [
+                "ghostty"
+                "hyprland"
+                "qt"
+              ];
               enable_builtin_templates = false;
               enable_community_templates = false;
             };
@@ -142,6 +162,8 @@ in
           # ── Night Light ──────────────────────────────────────────────────────
 
           nightlight.enabled = true;
+
+          brightness.sync_all_monitors = true;
 
           # ── Location ─────────────────────────────────────────────────────────
 
@@ -227,7 +249,6 @@ in
             start = [
               "control-center"
               "workspaces"
-              "tray"
             ];
             center = [ "active_window" ];
             end = [
@@ -239,6 +260,7 @@ in
               "gpu-temperature"
               "network_rx"
               "network_tx"
+              "tray"
               "caffeine"
               "date"
               "clock"
@@ -318,6 +340,8 @@ in
 
           # ── Lockscreen widgets ───────────────────────────────────────────────
 
+          lockscreen.monitors = [ primary ];
+
           lockscreen_widgets = {
             enabled = true;
             schema_version = 2;
@@ -326,13 +350,14 @@ in
             ]
             ++ lib.optionals (secondary != null) [ "lockscreen-login-box@${secondary}" ]
             ++ [
-              "lockscreen-widget-0000000000000001"
               "lockscreen-widget-0000000000000002"
               "lockscreen-widget-0000000000000003"
+              "lockscreen-widget-0000000000000004"
+              "lockscreen-widget-0000000000000005"
             ];
 
             grid = {
-              cell_size = 16;
+              cell_size = 64;
               major_interval = 4;
               visible = true;
             };
@@ -364,37 +389,46 @@ in
                 };
               }
               // {
-                "lockscreen-widget-0000000000000001" = {
-                  box_height = 176.0;
+                "lockscreen-widget-0000000000000002" = {
+                  box_height = 192.0;
                   box_width = 512.0;
                   cx = 1280.0;
-                  cy = 1168.0;
-                  output = primary;
-                  rotation = 0.0;
-                  type = "media_player";
-                  settings = {
-                    hide_when_no_media = true;
-                    layout = "horizontal";
-                  };
-                };
-                "lockscreen-widget-0000000000000002" = {
-                  box_height = 176.0;
-                  box_width = 512.0;
-                  cx = 1840.0;
-                  cy = 256.0;
+                  cy = 560.0;
                   output = primary;
                   rotation = 0.0;
                   type = "weather";
                 };
                 "lockscreen-widget-0000000000000003" = {
-                  box_height = 176.0;
+                  box_height = 192.0;
                   box_width = 512.0;
-                  cx = 1296.0;
-                  cy = 256.0;
+                  cx = 1280.0;
+                  cy = 240.0;
                   output = primary;
                   rotation = 0.0;
                   type = "clock";
                   settings.clock_style = "digital";
+                };
+                "lockscreen-widget-0000000000000004" = {
+                  box_height = 192.0;
+                  box_width = 512.0;
+                  cx = 640.0;
+                  cy = 240.0;
+                  output = primary;
+                  rotation = 0.0;
+                  type = "sysmon";
+                  settings = {
+                    stat = "cpu_usage";
+                    stat2 = "cpu_temp";
+                  };
+                };
+                "lockscreen-widget-0000000000000005" = {
+                  box_height = 448.0;
+                  box_width = 704.0;
+                  cx = 2016.0;
+                  cy = 368.0;
+                  output = primary;
+                  rotation = 0.0;
+                  type = "calendar";
                 };
               }
             ) osConfig.desktop.lockscreen;

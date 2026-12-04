@@ -88,8 +88,7 @@ in
         kernelParams = [
           "acpi_enforce_resources=lax"
           "nvidia_drm.modeset=1"
-          # Override the default /tmp (tmpfs, RAM-backed) with /var/tmp (ZFS, disk-backed) so the
-          # VRAM dump on suspend doesn't compete with system RAM when the GPU has large allocations.
+          # Pin the suspend VRAM dump to disk-backed /var/tmp so it stays off RAM if /tmp ever becomes tmpfs.
           "nvidia.NVreg_TemporaryFilePath=/var/tmp"
           "zfs.zfs_arc_max=8589934592" # 8 GiB https://nixos.wiki/wiki/ZFS
           "zfs.zfs_prefetch_disable=1"

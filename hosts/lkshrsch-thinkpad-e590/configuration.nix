@@ -61,24 +61,29 @@
           "clock"
         ];
       };
-      # 1920x1080 panel: keep the defaults' offsets from centre / bottom edge.
+      # 1920x1080 panel: defaults are laid out for 2560x1440; rearranged so the
+      # 512px boxes and 704px calendar don't overlap at this width.
       desktop.lockscreen = {
         "lockscreen-login-box@eDP-1" = {
           cx = 960.0;
           cy = 957.0;
         };
-        "lockscreen-widget-0000000000000001" = {
-          cx = 960.0;
-          cy = 808.0;
-        }; # media
         "lockscreen-widget-0000000000000002" = {
-          cx = 1520.0;
-          cy = 192.0;
+          cx = 920.0;
+          cy = 420.0;
         }; # weather
         "lockscreen-widget-0000000000000003" = {
-          cx = 976.0;
-          cy = 192.0;
+          cx = 920.0;
+          cy = 180.0;
         }; # clock
+        "lockscreen-widget-0000000000000004" = {
+          cx = 336.0;
+          cy = 180.0;
+        }; # sysmon
+        "lockscreen-widget-0000000000000005" = {
+          cx = 1544.0;
+          cy = 276.0;
+        }; # calendar
       };
 
       services.fwupd.enable = true;
