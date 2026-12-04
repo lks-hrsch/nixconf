@@ -5,7 +5,6 @@ in
 {
   flake.modules.nixos.yubikey =
     {
-      config,
       lib,
       pkgs,
       ...
@@ -54,14 +53,11 @@ in
           sudo.u2f.enable = true;
           polkit-1.u2f.enable = true; # 1Password "unlock using system authentication"
 
-          # required, not "sufficient" above — sufficient skips pam_unix/gnome_keyring, leaving the login keyring locked
-          greetd = lib.mkIf config.services.greetd.enable {
-            u2f.enable = true;
-            u2f.control = "required";
-          };
-
           # noctalia's lockscreen hardcodes PAM service "login" (no config knob),
           # also the console/TTY stack; sulogin bypasses PAM so rescue still works.
+          # greetd substacks "login" on 26.11, so this one setting also covers the
+          # greeter. required, not "sufficient" — sufficient skips pam_unix and
+          # gnome_keyring, leaving the login keyring locked.
           login.u2f = {
             enable = true;
             control = "required";

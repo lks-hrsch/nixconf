@@ -144,10 +144,11 @@ _: {
         rev = "006cacaf0b96995fb96a0c1266aa28b259add85f"; # 0.2.2
         hash = "sha256-XyC9IhrTgV2mwBDt1iqijpCqIeSdySQs7/wtaMWi+Uo=";
       };
+      pluginSkillNames = lib.attrNames config.programs.claude-code.plugins ++ [
+        "claude-code-home-manager"
+      ];
     in
     {
-      imports = [ ../../../overlays/uv-module.nix ];
-
       # Decrypted at activation, read at runtime by the aliases below — keeps secrets out of the Nix store.
       sops.secrets = {
         "claude-code/provider/collana/base-url" = { };
@@ -214,7 +215,16 @@ _: {
             source = src;
             recursive = true;
           }
-        ) config.programs.claude-code.skills;
+        ) config.programs.claude-code.skills
+        # HM links every plugin, and the plugin carrying the generated MCP/LSP servers, into
+        # <configDir>/skills/<name>. Mirror those whole-directory links (recursive drops agents/commands).
+        # Names come from the options: filtering config.home.file by prefix recurses infinitely.
+        // lib.genAttrs' pluginSkillNames (
+          name:
+          lib.nameValuePair ".claude-work/skills/${name}" {
+            inherit (config.home.file."${config.programs.claude-code.configDir}/skills/${name}") source;
+          }
+        );
       };
 
       programs = {
@@ -232,19 +242,19 @@ _: {
             "1password" = onepassword;
           };
 
-          plugins = [
-            "${official}/plugins/claude-md-management"
-            "${official}/plugins/claude-security"
-            "${official}/plugins/code-modernization"
-            "${official}/plugins/code-simplifier"
-            "${official}/plugins/hookify"
-            "${official}/plugins/security-guidance"
-            superpowers
-            claude-mem-customised
-            ponytail-customised
-            impeccable-plugin
-            onepassword
-          ];
+          plugins = {
+            claude-md-management = "${official}/plugins/claude-md-management";
+            claude-security = "${official}/plugins/claude-security";
+            code-modernization = "${official}/plugins/code-modernization";
+            code-simplifier = "${official}/plugins/code-simplifier";
+            hookify = "${official}/plugins/hookify";
+            security-guidance = "${official}/plugins/security-guidance";
+            inherit superpowers;
+            claude-mem = claude-mem-customised;
+            ponytail = ponytail-customised;
+            impeccable = impeccable-plugin;
+            "1password" = onepassword;
+          };
 
           lspServers = {
             typescript = {
@@ -395,15 +405,15 @@ _: {
                 "WebFetch(domain:mynixos.com)"
                 "WebFetch(domain:wiki.nixos.org)"
                 # mcp
-                "mcp__plugin_claude-code-home-manager_context7__*"
-                "mcp__plugin_claude-code-home-manager_nixos__*"
-                "mcp__plugin_claude-code-home-manager_grep-app__*"
-                "mcp__plugin_claude-code-home-manager_websearch__*"
+                "mcp__plugin_hm_context7__*"
+                "mcp__plugin_hm_nixos__*"
+                "mcp__plugin_hm_grep-app__*"
+                "mcp__plugin_hm_websearch__*"
                 # obsidian: named read tools only (a new mcpvault write tool must not be auto-allowed)
-                "mcp__plugin_claude-code-home-manager_obsidian__read_*"
-                "mcp__plugin_claude-code-home-manager_obsidian__list_*"
-                "mcp__plugin_claude-code-home-manager_obsidian__get_*"
-                "mcp__plugin_claude-code-home-manager_obsidian__search_notes"
+                "mcp__plugin_hm_obsidian__read_*"
+                "mcp__plugin_hm_obsidian__list_*"
+                "mcp__plugin_hm_obsidian__get_*"
+                "mcp__plugin_hm_obsidian__search_notes"
                 "mcp__grafana__*"
                 "mcp__plugin_claude-mem_mcp-search__search"
                 "mcp__plugin_claude-mem_mcp-search__timeline"

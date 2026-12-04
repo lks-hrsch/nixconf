@@ -13,7 +13,6 @@ in
     }:
     let
       inherit (osConfig.desktop.monitors) primary secondary;
-      colors = config.lib.stylix.colors.withHashtag;
     in
     {
       imports = [
@@ -26,69 +25,13 @@ in
       # (wallpaper.last), so after a rebuild those persisted paths go stale.
       # A fixed symlink in the home dir breaks that cycle.
       home.file.".local/share/wallpaper/current.png".source = config.stylix.image;
+      # Stylix would set wallpaper.default.path to the store path, which goes stale in noctalia's persisted wallpaper.last.
+      stylix.targets.noctalia.image.enable = false;
 
       # Configure Noctalia Shell v5
       programs.noctalia = {
         enable = true;
         package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
-
-        # Stylix-driven palette (Catppuccin Mocha OLED base16 scheme from
-        # modules/home-manager/stylix.nix), selected via theme.source = "custom".
-        # Accents echo the cherry-blossom wallpaper (blossom / sky / train);
-        # structural roles follow https://nix-community.github.io/stylix/styling.html
-        # (base02/03 = selection/unfocused-border ramp, base08 = error).
-        # Palette format 2 (src/theme/fixed_palette_json.cpp): a mode without a
-        # `terminal` table is rejected and noctalia silently falls back to the
-        # builtin palette. `light` is optional — it copies `dark` when absent.
-        customPalettes.stylix = {
-          version = 2;
-          dark = {
-            primary = colors.base0F; # flamingo — cherry-blossom accent (soft pastel by design)
-            on_primary = colors.base00;
-            secondary = colors.base07; # lavender — dusk sky; styleguide "light bg" slot, used as accent here
-            on_secondary = colors.base00;
-            tertiary = colors.base0D; # blue — the train
-            on_tertiary = colors.base00;
-            error = colors.base08; # red
-            on_error = colors.base00;
-            surface = colors.base00; # OLED black
-            on_surface = colors.base05; # text
-            surface_container = colors.base00;
-            on_surface_variant = colors.base05;
-            outline_variant = colors.base03; # surface1 — unfocused borders per styleguide
-            shadow = colors.base00;
-            hover = colors.base02; # surface0 — one ramp step above surface_container so hover is visible
-            on_hover = colors.base05;
-            # Standard base16 terminal mapping (as stylix uses for terminals);
-            # black/white follow Catppuccin's surface1/surface2 ramp.
-            terminal =
-              let
-                normal = {
-                  black = colors.base03;
-                  red = colors.base08;
-                  green = colors.base0B;
-                  yellow = colors.base0A;
-                  blue = colors.base0D;
-                  magenta = colors.base0E;
-                  cyan = colors.base0C;
-                  white = colors.base05;
-                };
-              in
-              {
-                inherit normal;
-                bright = normal // {
-                  black = colors.base04;
-                  white = colors.base07;
-                };
-                foreground = colors.base05;
-                background = colors.base00;
-                cursor = colors.base06;
-                cursor_text = colors.base00;
-                selection_fg = colors.base05;
-                selection_bg = colors.base02;
-              };
-          };
-        };
 
         settings = {
           # ── Shell ────────────────────────────────────────────────────────────
@@ -97,7 +40,6 @@ in
             avatar_path = "${config.home.homeDirectory}/.face";
             clipboard_enabled = true;
             corner_radius_scale = 0.75;
-            font_family = config.stylix.fonts.sansSerif.name;
             polkit_agent = true;
             settings_show_advanced = true;
 
@@ -129,8 +71,6 @@ in
             {
               enabled = true;
               directory = "${config.home.homeDirectory}/.local/share/wallpaper";
-              # Stable path via home.file symlink above — survives rebuilds even
-              # when noctalia persists wallpaper.last with the old path.
               default.path = stablePath;
               monitors = {
                 ${primary}.path = stablePath;
@@ -143,9 +83,6 @@ in
           # ── Theme ────────────────────────────────────────────────────────────
 
           theme = {
-            mode = "dark";
-            source = "custom";
-            custom_palette = "stylix";
             pure_black_dark = true;
 
             templates = {
@@ -204,10 +141,6 @@ in
             refresh_minutes = 30;
             effects = true; # animated rain/snow overlays in the weather panel
           };
-
-          # ── Notifications ────────────────────────────────────────────────────
-
-          notification.background_opacity = 0.75;
 
           # ── System Monitor ───────────────────────────────────────────────────
 

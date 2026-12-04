@@ -6,10 +6,9 @@ _: {
       };
       supportedFilesystems = [ "zfs" ];
       zfs = {
-        # TODO
-        # Adopt the new safe default early. forceImportRoot=true risks importing
-        # a pool that was previously exported on another system; false is the new
-        # default from 26.11 on.
+        # 26.11's default is `versionOlder stateVersion "26.11"` (true for every
+        # host here); pin false: forcing the import risks importing a pool last
+        # used on another system.
         forceImportRoot = false;
       };
     };

@@ -141,7 +141,6 @@ _: {
         };
 
         # graphify CLI the skill drives: PyPI package `graphifyy`, command `graphify`.
-        # programs.uv.tool comes from overlays/uv-module.nix, imported by claude-code.nix.
         uv.tool.packages = [ "graphifyy==${graphifyVersion}" ];
       };
     };

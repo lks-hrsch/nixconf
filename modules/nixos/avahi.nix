@@ -10,10 +10,10 @@ _: {
           # Publish this host's hostname and addresses via mDNS so that
           # <hostname>.local resolves from other machines on the LAN.
           # Gated on !isContainer for the same reason as avahi.enable above.
-          publish = lib.mkIf (!config.boot.isContainer) {
-            enable = true;
-            addresses = true;
-            workstation = true;
+          settings.publish = lib.mkIf (!config.boot.isContainer) {
+            "disable-publishing" = false;
+            publish-addresses = true;
+            publish-workstation = true;
           };
 
           nssmdns4 = lib.mkIf (!config.boot.isContainer) true;

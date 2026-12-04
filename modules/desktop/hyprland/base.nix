@@ -23,8 +23,6 @@ in
         uwsm
       ];
 
-      security.pam.services.greetd.enableGnomeKeyring = true;
-
       programs = {
         hyprland = {
           enable = true;

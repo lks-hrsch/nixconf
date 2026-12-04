@@ -61,7 +61,8 @@ in
         {
           home.packages = with pkgs; [
             kubectl
-            minikube
+            # minikube >= 1.39 ships a bin/kubectl shim; the real kubectl must win.
+            (lib.lowPrio minikube)
           ];
 
           programs.k9s.enable = true;

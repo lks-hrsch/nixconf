@@ -52,6 +52,9 @@ top: {
       nixpkgs.overlays = [ top.config.repo.overlays.ryzen-smu ];
       hardware.cpu.amd.ryzen-smu.enable = true;
 
+      # zensmu-gui elevates via pkexec, which is opt-in on 26.11.
+      security.polkit.enablePkexecWrapper = true;
+
       # System-wide so `sudo zensmu` and pkexec (zensmu-gui) resolve it.
       # Not wired: `zensmu driver install` (DKMS) and `persist save` (writes /usr/lib/systemd).
       environment.systemPackages = [ zensmu ];
