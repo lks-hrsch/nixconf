@@ -27,6 +27,10 @@ sudo nix flake update
 
 # apply configuration
 sudo nixos-rebuild switch --upgrade --flake ".#lkshrsch-workstation"
+
+# release upgrade (new NixOS release, kernel, PAM/greetd or dbus changes):
+# install as the next boot entry instead of switching the running session, then reboot
+sudo nixos-rebuild boot --flake ".#lkshrsch-workstation" && reboot
 ```
 
 build a nixos on nixos:

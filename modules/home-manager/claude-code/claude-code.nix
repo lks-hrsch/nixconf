@@ -188,7 +188,14 @@ _: {
           unstable.tree-sitter
           # for the security-guidance and claude-security plugin hooks
           (unstable.python3.withPackages (ps: [ ps.claude-agent-sdk ]))
-        ];
+        ]
+        # The 1password plugin runs `1password-mcp` from PATH; nixpkgs ships it only under share/.
+        ++ lib.optional pkgs.stdenv.hostPlatform.isLinux (
+          pkgs.runCommand "1password-mcp" { } ''
+            mkdir -p $out/bin
+            ln -s ${pkgs.unstable._1password-gui}/share/1password/1password-mcp $out/bin/1password-mcp
+          ''
+        );
 
         file = {
           ".claude/statusline-command.sh" = statusline;
@@ -219,6 +226,15 @@ _: {
         # HM links every plugin, and the plugin carrying the generated MCP/LSP servers, into
         # <configDir>/skills/<name>. Mirror those whole-directory links (recursive drops agents/commands).
         # Names come from the options: filtering config.home.file by prefix recurses infinitely.
+        # HM wraps each plugin in a directory of top-level symlinks; Claude Code then skips any
+        # manifest-declared hook/skill path whose realpath leaves that wrapper ("Path escapes plugin
+        # directory"). Every plugin here ships its own plugin.json, so link the source itself.
+        // lib.mapAttrs' (
+          name: src:
+          lib.nameValuePair "${config.programs.claude-code.configDir}/skills/${name}" {
+            source = lib.mkForce src;
+          }
+        ) config.programs.claude-code.plugins
         // lib.genAttrs' pluginSkillNames (
           name:
           lib.nameValuePair ".claude-work/skills/${name}" {
@@ -408,17 +424,42 @@ _: {
                 "mcp__plugin_hm_context7__*"
                 "mcp__plugin_hm_nixos__*"
                 "mcp__plugin_hm_grep-app__*"
-                "mcp__plugin_hm_websearch__*"
+                "ListMcpResourcesTool"
+                "ReadMcpResourceTool"
+                "mcp__ide__getDiagnostics"
                 # obsidian: named read tools only (a new mcpvault write tool must not be auto-allowed)
                 "mcp__plugin_hm_obsidian__read_*"
                 "mcp__plugin_hm_obsidian__list_*"
                 "mcp__plugin_hm_obsidian__get_*"
                 "mcp__plugin_hm_obsidian__search_notes"
+                "mcp__plugin_hm_obsidian__wiki_link"
+                # grafana (user-scope ~/.claude.json): read-only only while it runs with --disable-write
                 "mcp__grafana__*"
+                # claude-mem: lookups only; save_memory, work_state_write and the corpus builders write
                 "mcp__plugin_claude-mem_mcp-search__search"
+                "mcp__plugin_claude-mem_mcp-search__dumb_search"
                 "mcp__plugin_claude-mem_mcp-search__timeline"
                 "mcp__plugin_claude-mem_mcp-search__get_observations"
+                "mcp__plugin_claude-mem_mcp-search__get_tool_uses"
+                "mcp__plugin_claude-mem_mcp-search__get_review_stack"
+                "mcp__plugin_claude-mem_mcp-search__work_state_read"
+                "mcp__plugin_claude-mem_mcp-search__session_start_context"
+                "mcp__plugin_claude-mem_mcp-search__list_corpora"
                 "mcp__plugin_claude-mem_mcp-search__smart_*"
+                # claude.ai connectors: reads only
+                "mcp__claude_ai_Claude_Docs__guide"
+                "mcp__claude_ai_Claude_Docs__read"
+                "mcp__claude-artifacts__guide"
+                "mcp__claude-artifacts__read_*"
+                "mcp__claude-artifacts__list_*"
+                "mcp__claude-artifacts__get_artifact"
+                "mcp__claude-artifacts__describe_*"
+                "mcp__claude-artifacts__db_get"
+                "mcp__claude-artifacts__db_list"
+                "mcp__claude-artifacts__db_profiles"
+                "mcp__claude-artifacts__db_rules_get"
+                "mcp__claude-artifacts__db_usage"
+                "mcp__claude-artifacts__db_whoami"
               ];
               # Text-match guardrails against mistakes, not a security boundary (/bin/rm, bash -c bypass Bash rules).
               # Use Edit(...) for path rules: Write(...) path rules are ignored.
