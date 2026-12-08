@@ -2,14 +2,6 @@
 {
   configurations.nixos."lkshrsch-workstation".module =
     { pkgs, ... }:
-    let
-      nv-fan-control = import ./_nv-fan-control.nix { inherit pkgs; };
-      nv-oc = import ./_nv-oc.nix { inherit pkgs; };
-      # RTX 4090 NVML limits (queried live): mem offset -2000..+6000 MHz,
-      # power limit 10..600 W. 600 is the hardware ceiling, no headroom above it.
-      nvMemOffset = 1000;
-      nvPowerLimitWatts = 600;
-    in
     {
       imports = with config.flake.modules.nixos; [
         base
@@ -29,8 +21,6 @@
         gaming
         homeManager
       ];
-
-      nixpkgs.config.cudaSupport = true;
 
       desktop.monitors = {
         primary = "DP-3";
@@ -92,37 +82,6 @@
           powerOnBoot = true;
         };
 
-        nvidia-container-toolkit.enable = true;
-
-        # Enable OpenGL
-        graphics = {
-          enable = true;
-          enable32Bit = true;
-          extraPackages = with pkgs; [
-            nvidia-vaapi-driver
-            libva
-            vulkan-loader
-          ];
-        };
-
-        nvidia = {
-          # Modesetting is required.
-          modesetting.enable = true;
-
-          # Nvidia power management. Experimental, and can cause sleep/suspend to fail.
-          # Enable this if you have graphical corruption issues or application crashes after waking
-          # up from sleep. This fixes it by saving the entire VRAM memory to /tmp/ instead
-          # of just the bare essentials.
-          powerManagement.enable = true;
-
-          # Use the NVidia open source kernel module (not to be confused with the
-          # independent third-party "nouveau" open source driver).
-          # Support is limited to the Turing and later architectures. Full list of
-          # supported GPUs is at:
-          # https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus
-          open = true;
-        };
-
         opentabletdriver = {
           enable = true;
           daemon.enable = true;
@@ -131,50 +90,12 @@
 
       environment.systemPackages = with pkgs; [
         nixos-icons
-        libva-utils # vainfo
-        vulkan-tools # vulkaninfo, vkcube
         lm_sensors
         ffmpeg_6-full
         gnugrep
         dig
-        nv-fan-control
-        nv-oc
         unstable.eduvpn-client
       ];
-
-      # systemd >= 256 freezes user sessions before sleep, which can deadlock
-      # against nvidia-suspend saving VRAM (see nixpkgs#371058); boot -1 on
-      # 2026-06-10 froze user.slice right before the suspend hang.
-      # NOTE: belt-and-braces, added together with the (since removed)
-      # kernelSuspendNotifier=false pin - the two were not tested independently.
-      # TODO(2026-Q3): once suspend has been stable for a while, try removing
-      # this and verify suspend still works (isolates which fix was load-bearing);
-      # drop entirely when nixpkgs#371058 is resolved.
-      systemd.services."systemd-suspend".environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
-
-      systemd.services.nvidia-fan-startup = {
-        description = "Set NVIDIA Fan Speed at Startup";
-        after = [ "multi-user.target" ];
-        wantedBy = [ "multi-user.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${nv-fan-control}/bin/nv-fan-control 55";
-        };
-      };
-
-      # ponytail: boot-only, like nvidia-fan-startup - offsets revert after
-      # suspend/resume. If that bites, add suspend.target/hibernate.target to
-      # after+wantedBy (the systemd inversion idiom re-runs the unit on wake);
-      # same fix applies to nvidia-fan-startup.
-      systemd.services.nvidia-oc-startup = {
-        description = "Set NVIDIA Memory Overclock and Power Limit at Startup";
-        after = [ "multi-user.target" ];
-        wantedBy = [ "multi-user.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${nv-oc}/bin/nv-oc ${toString nvMemOffset} ${toString nvPowerLimitWatts}";
-        };
-      };
 
       # This option defines the first version of NixOS you have installed on this particular machine,
       # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
@@ -213,9 +134,6 @@
               # ninja
               # clang
               # clang-tools
-
-              # cudatoolkit
-              linuxPackages.nvidia_x11
 
               # dev virtualization
               # grub2

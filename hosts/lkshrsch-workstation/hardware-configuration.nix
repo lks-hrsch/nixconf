@@ -20,7 +20,6 @@ in
         (modulesPath + "/installer/scan/not-detected.nix")
         "${inputs.nixos-hardware}/gigabyte/b650" # acpi_osi="!Windows 2015" (instant-wake fix)
         "${inputs.nixos-hardware}/common/cpu/amd/pstate.nix" # amd_pstate=active + microcode
-        "${inputs.nixos-hardware}/common/gpu/nvidia/ada-lovelace"
         "${inputs.nixos-hardware}/common/pc/ssd" # services.fstrim (already the NixOS default)
       ];
 
@@ -39,10 +38,6 @@ in
             "usb_storage"
             "usbhid"
             "sd_mod"
-            "nvidia"
-            "nvidia_modeset"
-            "nvidia_uvm"
-            "nvidia_drm"
             "igc" # lspci -v | grep -iA8 'network\|ethernet'
           ];
 
@@ -87,9 +82,6 @@ in
 
         kernelParams = [
           "acpi_enforce_resources=lax"
-          "nvidia_drm.modeset=1"
-          # Pin the suspend VRAM dump to disk-backed /var/tmp so it stays off RAM if /tmp ever becomes tmpfs.
-          "nvidia.NVreg_TemporaryFilePath=/var/tmp"
           "zfs.zfs_arc_max=8589934592" # 8 GiB https://nixos.wiki/wiki/ZFS
           "zfs.zfs_prefetch_disable=1"
           "ip=192.168.1.40::192.168.1.1:255.255.255.0:lkshrsch-workstation::none"
@@ -152,6 +144,5 @@ in
           randomEncryption = true;
         }
       ];
-
     };
 }
