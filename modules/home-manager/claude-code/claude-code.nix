@@ -180,22 +180,24 @@ _: {
           DISABLE_AUTOUPDATER = "1";
         };
 
-        packages = with pkgs; [
-          nodejs_24
-          # claude-mem compiles its launcher with this: macOS 27 kills binaries from Bun older than 1.4.1.
-          unstable.bun
-          # claude-mem smart_outline/smart_search shell out to it (0.26 or newer)
-          unstable.tree-sitter
-          # for the security-guidance and claude-security plugin hooks
-          (unstable.python3.withPackages (ps: [ ps.claude-agent-sdk ]))
-        ]
-        # The 1password plugin runs `1password-mcp` from PATH; nixpkgs ships it only under share/.
-        ++ lib.optional pkgs.stdenv.hostPlatform.isLinux (
-          pkgs.runCommand "1password-mcp" { } ''
-            mkdir -p $out/bin
-            ln -s ${pkgs.unstable._1password-gui}/share/1password/1password-mcp $out/bin/1password-mcp
-          ''
-        );
+        packages =
+          with pkgs;
+          [
+            nodejs_24
+            # claude-mem compiles its launcher with this: macOS 27 kills binaries from Bun older than 1.4.1.
+            unstable.bun
+            # claude-mem smart_outline/smart_search shell out to it (0.26 or newer)
+            unstable.tree-sitter
+            # for the security-guidance and claude-security plugin hooks
+            (unstable.python3.withPackages (ps: [ ps.claude-agent-sdk ]))
+          ]
+          # The 1password plugin runs `1password-mcp` from PATH; nixpkgs ships it only under share/.
+          ++ lib.optional pkgs.stdenv.hostPlatform.isLinux (
+            pkgs.runCommand "1password-mcp" { } ''
+              mkdir -p $out/bin
+              ln -s ${pkgs.unstable._1password-gui}/share/1password/1password-mcp $out/bin/1password-mcp
+            ''
+          );
 
         file = {
           ".claude/statusline-command.sh" = statusline;
@@ -344,14 +346,10 @@ _: {
             autoCompactWindow = 400000; # Compact at 400K (upstream default for 1M models since 2.1.334) instead of near the 1M window: long contexts degrade quality and re-read a huge prefix each turn.
             attribution.sessionUrl = false;
 
-            # claude.ai account skills, plugins and unused connectors stay out of Claude Code.
+            # claude.ai account skills, plugins and connectors stay out of Claude Code.
             syncClaudeAiSkills = false;
             syncClaudeAiPlugins = false;
-            deniedMcpServers = [
-              { serverName = "claude.ai Spotify"; }
-              { serverName = "claude.ai Mermaid Chart"; }
-              { serverName = "claude.ai Microsoft Learn"; }
-            ];
+            disableClaudeAiConnectors = true;
 
             # Claude Code's macOS system-store lookup fails on this machine (no TLS interception;
             # Apple curl + bundled store verify fine). Remove once the bug is fixed.
@@ -446,9 +444,7 @@ _: {
                 "mcp__plugin_claude-mem_mcp-search__session_start_context"
                 "mcp__plugin_claude-mem_mcp-search__list_corpora"
                 "mcp__plugin_claude-mem_mcp-search__smart_*"
-                # claude.ai connectors: reads only
-                "mcp__claude_ai_Claude_Docs__guide"
-                "mcp__claude_ai_Claude_Docs__read"
+                # artifacts: reads only
                 "mcp__claude-artifacts__guide"
                 "mcp__claude-artifacts__read_*"
                 "mcp__claude-artifacts__list_*"
@@ -461,6 +457,8 @@ _: {
                 "mcp__claude-artifacts__db_usage"
                 "mcp__claude-artifacts__db_whoami"
               ];
+              # Prompts even in auto mode.
+              ask = [ "Bash(git push *)" ];
               # Text-match guardrails against mistakes, not a security boundary (/bin/rm, bash -c bypass Bash rules).
               # Use Edit(...) for path rules: Write(...) path rules are ignored.
               deny = [
