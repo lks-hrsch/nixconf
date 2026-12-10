@@ -17,7 +17,6 @@
         "ms-vscode-remote.remote-ssh-edit"
 
         # some useful tools
-        "tomoki1207.pdf" # PDF viewer
         "davidanson.vscode-markdownlint"
         "tamasfe.even-better-toml"
         "ms-azuretools.vscode-containers"
@@ -49,9 +48,14 @@
         "update.mode" = "none";
 
         "editor.formatOnSave" = true;
+        "editor.formatOnSaveMode" = "modificationsIfAvailable";
+        "editor.textMateWebAssembly" = true;
+        "editor.experimentalGpuAcceleration" = "on";
         "editor.formatOnPaste" = true;
         "files.insertFinalNewline" = true;
-        "workbench.editorLargeFileConfirmation" = 100; # 100 MB
+        "files.trimFinalNewlines" = true;
+        "files.trimTrailingWhitespace" = true;
+        "explorer.fileNesting.enabled" = true;
 
         # Nix installs extensions read-only and pins their versions, so VS Code can never update them.
         "extensions.autoCheckUpdates" = false;
@@ -77,6 +81,7 @@
         };
 
         "diffEditor.ignoreTrimWhitespace" = false;
+        "git.blame.editorDecoration.enabled" = true;
 
         # "git.autofetch" = "all";
 
@@ -97,9 +102,6 @@
         "github.gitProtocol" = "ssh";
 
         "github.copilot.chat.rateLimitAutoSwitchToAuto" = true;
-        "github.copilot.nextEditSuggestions.enabled" = true;
-        "github.copilot.nextEditSuggestions.extendedRange" = true;
-        "github.copilot.nextEditSuggestions.fixes" = true;
         "github.copilot.chat.codesearch.enabled" = true;
         "github.copilot.chat.githubMcpServer.enabled" = true;
         "github.copilot.chat.switchAgent.enabled" = true;
@@ -112,6 +114,7 @@
           "cursor-workspace" = true;
         };
         "chat.tools.compressOutput.enabled" = true;
+        "chat.responseStatsTokens" = "count";
 
         "claudeCode.hideOnboarding" = true;
 
@@ -215,12 +218,6 @@
                 # Add additional settings specific to the owner profile here
                 "playwright.pickLocatorCopyToClipboard" = true;
                 "playwright.reuseBrowser" = true;
-
-                "python.analysis.aiCodeActions" = {
-                  "implementAbstractClasses" = true;
-                  "generateSymbol" = true;
-                  "convertFormatString" = true;
-                };
 
                 # Ruff is installed in this profile only; the .ruff actions keep Pylance's organiser from also running.
                 "[python]" = {
