@@ -6,7 +6,12 @@ in
   flake = {
     modules = {
       nixos.netbird =
-        { pkgs, ... }:
+        {
+          config,
+          lib,
+          pkgs,
+          ...
+        }:
         {
           networking.nftables.enable = true; # netbird needs nftables
 
@@ -16,10 +21,18 @@ in
             ui.enable = false;
             clients.wt0 = {
               # Port used to listen to wireguard connections
-              port = 51822;
+              port = lib.mkDefault 51822; # hosts behind the same NAT need their own forwarded port
               environment = {
                 NB_MANAGEMENT_URL = "https://netbird.lukashirsch.de";
               };
+              # Keep Podman bridges out of ICE candidates. Setting this replaces NetBird's
+              # default list (client/internal/profilemanager/config.go), so restate it.
+              config.IFaceBlackList = [
+                "wt0" "wt" "utun" "tun0" "zt" "ZeroTier" "wg" "ts" "Tailscale" "tailscale"
+                "docker" "veth" "br-" "lo" "nb-" "podman"
+              ]
+              # quadlet bridges are named after their network (prefix match)
+              ++ lib.attrNames (config.virtualisation.quadlet.networks or { });
             };
           };
 

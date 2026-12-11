@@ -73,6 +73,11 @@ _: {
           })
         );
 
+        # Podman 6's crun can't write net.ipv4.ping_group_range inside these
+        # unprivileged LXCs ("OCI permission denied"), so every container with
+        # its own netns fails to start. Skip the default sysctl.
+        virtualisation.containers.containersConf.settings.containers.default_sysctls = lib.mkForce [ ];
+
         system.stateVersion = "25.05";
       };
     };
