@@ -32,6 +32,8 @@ _: {
       sops.secrets."crowdsec/firewall-bouncer-key" = {
         sopsFile = ../../secrets/stacks-mercury.yaml;
         restartUnits = [ "crowdsec-firewall-bouncer.service" ];
+        # The module's config script reads $CREDENTIALS_DIRECTORY/API_KEY_FILE (see below).
+        path = lib.mkIf config.boot.isContainer "/run/secrets/crowdsec-firewall-bouncer/API_KEY_FILE";
       };
 
       services.crowdsec-firewall-bouncer = {
@@ -57,6 +59,12 @@ _: {
         serviceConfig = {
           Restart = "on-failure";
           RestartSec = 30;
+          # The Incus LXCs (deimos, phobos) blank LoadCredential (zzz-lxc-service.conf),
+          # so the key is read straight from sops, as root: a DynamicUser cannot read it.
+          DynamicUser = lib.mkIf config.boot.isContainer (lib.mkForce false);
+        };
+        environment = lib.mkIf config.boot.isContainer {
+          CREDENTIALS_DIRECTORY = "/run/secrets/crowdsec-firewall-bouncer";
         };
       };
     };
