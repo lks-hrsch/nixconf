@@ -69,8 +69,7 @@ other UID lands in the unprivileged range.
   change (no reload). Certificates: Let's Encrypt DNS-01 via Cloudflare, state
   in `/var/lib/traefik`.
 - Hostnames follow `<app>.deimos.mars.lukashirsch.de`. Blocky on deimos and on
-  mercury resolves them to `10.10.1.18` for VPN clients; `ddns-updater` keeps
-  the public `mars` / `*.mars` records current.
+  mercury resolves them to `10.10.1.18` for VPN clients.
 - SSO: apps with OIDC use Authelia on mercury. Jellyfin authenticates through
   the Authelia HTTP API plugin instead of OIDC.
 - Firewall ports are listed in `stacks/default.nix`.
@@ -81,7 +80,6 @@ other UID lands in the unprivileged range.
 | :--- | :--- |
 | `stacks/default.nix` | Firewall and the `proxy` network |
 | `stacks/blocky.nix` | Blocky DNS |
-| `stacks/ddns-updater.nix` | DDNS updater |
 | `stacks/media.nix` | Jellyfin and the media automation stack (own `media` network, Gluetun VPN egress) |
 | `stacks/immich.nix` | Immich (server, ML, Valkey, Postgres) |
 | `stacks/ai.nix` | Open WebUI, LiteLLM |
@@ -179,6 +177,7 @@ module already defaults it to false. `check_for_updates` and
 
 High-level, newest first. Details live in `git log -- hosts/mars/deimos`.
 
+- 2026-12-13: **ddns-updater removed** (its container was already disabled).
 - 2026-11-23: **immich-power-tools removed** (container, route `power-tools.immich.deimos`, Gatus check, sops key, proxy IP `172.30.0.140` freed; data dir and image deleted by hand). Alloy and Loki no longer send usage reports to stats.grafana.org. Host and instance labels on logs, node and cAdvisor metrics are now the short `deimos` (were `deimos.mars.lukashirsch.de`), matching the service scrapes.
 - 2026-11: **Observability cleanup** (server role `modules/nixos/server.nix`, shared by mercury, deimos and phobos; `modules/nixos/alloy.nix`). Alloy runs from `/etc/alloy/*.alloy` files on the upstream service, as root (state dir moves from `/var/lib/private/alloy` to `/var/lib/alloy`), reads container logs from the journal and scrapes cAdvisor. Prometheus keeps only its remote-write receiver: Alloy pushes every target with its former `job` and `instance`, and the node series carry `job="node"` (was `integrations/unix`, so re-pick the job in the Grafana node dashboard once). Traefik and Gatus listen on `127.0.0.1`. Routes moved to `services.traefik.routes`, the pinned IPs to per-file `let` bindings (no `proxyIps` registry), the Omada route to `stacks/omada.nix`. Its Gatus skips phobos's checks (phobos's skips deimos's), since they cannot reach each other over wg0.
 - 2026-11: **Native Traefik, Grafana, Loki, Prometheus, graphite-exporter and Gatus** (`modules/nixos/traefik.nix`, `modules/nixos/gatus.nix`, host files `traefik.nix` and `monitoring.nix`; `stacks/` keeps only containers, InfluxDB and Scrutiny in `stacks/scrutiny.nix`). Routes now live next to each container (`homelab.traefik.routes` then, `services.traefik.routes` now), and every `proxy` container has a pinned address. Gatus state and the ACME store were copied once to `/var/lib/gatus` and `/var/lib/traefik`; the one-time copy scripts are removed. The old container dirs (`/mnt/nvme-pool/apps/traefik`, `/mnt/nvme-pool/apps/gatus`) stay until deleted by hand.

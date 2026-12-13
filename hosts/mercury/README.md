@@ -34,7 +34,7 @@ Notes:
 
 | Network | Purpose | Members |
 | --- | --- | --- |
-| proxy | Ingress/routing plane (every member has a pinned address, kept in a `let` of its feature file and used for both the network pin and the route URL; native Traefik reaches them from the bridge address `172.30.0.1`) | Authelia, LLDAP UI, NetBird server/dashboard/proxy, Vaultwarden, SearXNG, ical-feuerwehr, Mosquitto (ldr-connect) |
+| proxy | Ingress/routing plane (every member has a pinned address, kept in a `let` of its feature file and used for both the network pin and the route URL; native Traefik reaches them from the bridge address `172.30.0.1`) | Authelia, LLDAP UI, NetBird server/dashboard/proxy, Vaultwarden, ical-feuerwehr, Mosquitto (ldr-connect) |
 | id | Identity-only traffic | LLDAP, Authelia |
 | netbird | NetBird internal traffic | NetBird server, NetBird dashboard, NetBird proxy, CrowdSec |
 
@@ -48,7 +48,6 @@ Notes:
 | Authelia | Auth portal + OIDC provider | Routed via Traefik |
 | NetBird server/dashboard | Overlay VPN control plane | Routed via Traefik + 3478/udp |
 | Vaultwarden | Password manager | Public via Traefik on 443 |
-| SearXNG | Metasearch engine | Public via Traefik on 443 (Authelia forward-auth) |
 | Mosquitto (ldr-connect) | MQTT broker for ldr-connect | MQTTS via Traefik TCP/SNI on 8883 |
 | ical-feuerwehr | Calendar feed (simple-ical-server) | Public via Traefik on 443 |
 | Gatus | Uptime dashboard (native NixOS service as `apps`, state in `/var/lib/gatus`; checks mercury, deimos and phobos, OIDC via Authelia) | `gatus.mercury.lukashirsch.de` via Traefik, listens on `127.0.0.1:8081` |
@@ -70,9 +69,6 @@ Notes:
   - vaultwarden.mercury.lukashirsch.de
 - Vaultwarden is intended to be publicly reachable via Traefik over HTTPS (not VPN-only).
 - Vaultwarden is currently not behind Authelia forward-auth (intentional for now).
-- SearXNG is behind Authelia forward-auth (the `authelia` Traefik middleware,
-  defined in `authelia.nix` through `services.traefik.dynamicConfigOptions`) since it has no
-  native OIDC support.
 - Traefik dashboard route exists and is restricted with an IP allowlist middleware.
 - ldr-connect broker: MQTTS on 8883 via Traefik TCP router (HostSNI on
   broker.ldr-connect.lukashirsch.de and
@@ -93,7 +89,6 @@ Internet
       -> auth.lukashirsch.de (Authelia)
       -> netbird.lukashirsch.de (NetBird)
       -> vaultwarden.*.lukashirsch.de (Vaultwarden, public)
-      -> searxng.mercury.lukashirsch.de (SearXNG, Authelia forward-auth)
       -> lldap.mercury.lukashirsch.de (LLDAP UI)
       -> calendar.ffw-freitelsdorf.*.lukashirsch.de (ical-feuerwehr)
 
@@ -157,6 +152,7 @@ nix run nixpkgs#nixos-rebuild-ng -- switch --flake .#mercury --build-host root@m
 
 High-level, newest first. Details live in `git log -- hosts/mercury`.
 
+- 2026-12-13: **SearXNG removed.**
 - 2026-11-23: Host and instance labels on logs, node and cAdvisor metrics are now the short `mercury` (were the FQDN), matching the service scrapes. Alloy runs with `--disable-reporting` (no usage report to stats.grafana.org).
 - 2026-11: **Observability cleanup** (server role `modules/nixos/server.nix`, shared by mercury, deimos and phobos; `modules/nixos/alloy.nix`). Alloy runs from `/etc/alloy/*.alloy` files on the upstream service, as root, reads container logs from the journal (`CONTAINER_NAME`, no longer the Podman socket) and scrapes cAdvisor; every scrape is pushed to Prometheus on deimos, which no longer pulls. The node series have `job="node"` (was `integrations/unix`). Traefik and Gatus listen on `127.0.0.1` (were `10.10.1.1`). Routes moved to `services.traefik.routes` with the pinned IPs in per-file `let` bindings (the `proxyIps` registry and its assertion are gone). Gatus also checks phobos, and the Authelia `gatus` client accepts phobos's callback URL.
 - 2026-11: **Native Traefik and Gatus** (`modules/nixos/traefik.nix`, `modules/nixos/gatus.nix`). Traefik's ACME state is seeded once from `/root/stacks/traefik/letsencrypt` into `/var/lib/traefik`; Gatus data is copied once from `/root/stacks/gatus/data` into `/var/lib/gatus`. Both copies ran; the one-time scripts are removed, and the old files stay until deleted by hand.

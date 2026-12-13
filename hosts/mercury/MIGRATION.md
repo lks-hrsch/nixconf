@@ -165,7 +165,7 @@ authelia crypto hash generate pbkdf2 --variant sha512 --iterations 310000 --pass
    private key and all preshared keys from sops.
 2. Pin image versions (replace `latest` tags). Pinned: traefik, crowdsec,
    blocky, authelia, vaultwarden, mealie, mosquitto (`2.1-alpine`, minor
-   float). Still floating: searxng (`latest`), lldap (`stable`),
+   float). Still floating: lldap (`stable`),
    simple-ical-server (`latest`), and the three NetBird images:
    - `netbird-server`, `netbird-dashboard`, and `netbird-proxy`
      (`hosts/mercury/stacks/netbird.nix`) are still unpinned. `netbird-server`'s
