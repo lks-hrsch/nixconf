@@ -1,5 +1,5 @@
-# Server role (mercury, deimos, phobos): the native Traefik edge, Gatus,
-# container logs and Podman metrics. Alloy itself comes with `base`; the
+# Server role (mercury, earth, deimos, phobos): the native Traefik edge, Gatus,
+# the CrowdSec firewall bouncer, container logs and Podman metrics. Alloy itself comes with `base`; the
 # host-specific parts (sops secrets, ACME seed, middlewares) stay in each
 # host's traefik.nix and monitoring.nix; the proxy network in stacks/default.nix.
 { config, ... }:
@@ -13,6 +13,7 @@ in
       imports = with top.flake.modules.nixos; [
         traefik
         gatus
+        crowdsec-bouncer
       ];
 
       services.alloy.containerLogs = true;

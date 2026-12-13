@@ -52,7 +52,7 @@ Notes:
 | ical-feuerwehr | Calendar feed (simple-ical-server) | Public via Traefik on 443 |
 | Gatus | Uptime dashboard (native NixOS service as `apps`, state in `/var/lib/gatus`; checks mercury, deimos and phobos, OIDC via Authelia) | `gatus.mercury.lukashirsch.de` via Traefik, listens on `127.0.0.1:8081` |
 | Alloy | Pushes the journal (with container logs), host and cAdvisor metrics and the scrapes of Traefik, Blocky, Authelia, NetBird, CrowdSec and Gatus to Loki and Prometheus on deimos; runs as root (server role) | None (outbound only) |
-| CrowdSec | IP-reputation engine; LAPI for the NetBird proxy bouncer | Internal only (netbird network) |
+| CrowdSec | Tails mercury's Traefik access log (`/var/log/traefik/access.log`, also shipped to Loki by Alloy); LAPI for the NetBird proxy bouncer and the firewall bouncers of every server (`modules/nixos/crowdsec-bouncer.nix`; bans block the open TCP ports only) | LAPI `10.10.1.1:8080` (wg0 only) |
 
 ## Current Routing Notes
 
@@ -69,6 +69,7 @@ Notes:
   - vaultwarden.mercury.lukashirsch.de
 - Vaultwarden is intended to be publicly reachable via Traefik over HTTPS (not VPN-only).
 - Vaultwarden is currently not behind Authelia forward-auth (intentional for now).
+- `/admin` only from wg0/NetBird (`internal-ipallowlist`); public requests get 403.
 - Traefik dashboard route exists and is restricted with an IP allowlist middleware.
 - ldr-connect broker: MQTTS on 8883 via Traefik TCP router (HostSNI on
   broker.ldr-connect.lukashirsch.de and
