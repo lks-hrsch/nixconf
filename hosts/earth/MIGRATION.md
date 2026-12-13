@@ -258,5 +258,6 @@ not restored.
 - [ ] Delete the netcup snapshot after a week of normal operation
 - [ ] Update `hosts/earth/README.md` (Current = NixOS) and `.claude/rules/hosts.md` (earth role)
 - [ ] Remove `docs/earth-tmux.md` (tmux comes from the flake now)
-- [ ] MySQL 8.0 to 8.4 LTS as a separate change
+- [x] MySQL 8.0 to 9.7 LTS: dump and reload into a fresh datadir (no in-place path from
+      8.0 to 9.x; 9.0 removed `mysql_native_password`). Old datadirs kept as `db-data-mysql80`
 - [ ] Review `wp-file-manager` and `ultimate-member` plugin versions
