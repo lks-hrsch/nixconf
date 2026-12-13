@@ -5,14 +5,14 @@ pkgs: {
   superpowers = pkgs.fetchFromGitHub {
     owner = "obra";
     repo = "superpowers";
-    rev = "22f0b463e7a5e579904dd6211a520321035526f7"; # v7.0.2
-    hash = "sha256-rP5YsyGuPd9YSW/Fj3aukrq1bLuV+nwwQMK4JaZQgkI=";
+    rev = "522986dabe61efd8bee711a6ffe30df679cf6195"; # v7.1.0
+    hash = "sha256-uAzQlxQtuWLyT1XQqm/NOSzkT5TXpQgWLH+tUWMiXSM=";
   };
   # DietrichGebert/ponytail — repo root is both the marketplace and the plugin
   ponytail = pkgs.fetchFromGitHub {
     owner = "DietrichGebert";
     repo = "ponytail";
-    rev = "7801d061243d7b753bad0e0b3c057cd250b11755"; # v5.3.3
-    hash = "sha256-CY0EifTY0UVc6/FPGVJjEfYEf/8QLsINQmoYYKZYh98=";
+    rev = "4b36f09c2754e7663f93afe1ee8b79b684e59356"; # v5.4.0
+    hash = "sha256-kNRJM+H0I8UQxFu32lFKUZIgwU7jwZzi5vlVH7XzuAg=";
   };
 }

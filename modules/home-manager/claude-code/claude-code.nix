@@ -11,12 +11,12 @@ _: {
         text = builtins.readFile ./statusline-command.sh;
         executable = true;
       };
-      # anthropics/claude-plugins-official, pinned to latest main as of 2026-12-03
+      # anthropics/claude-plugins-official, pinned to latest main as of 2026-12-13
       official = pkgs.fetchFromGitHub {
         owner = "anthropics";
         repo = "claude-plugins-official";
-        rev = "e599fbcef8b361848e833ec5e3f5de10f450dac7";
-        hash = "sha256-76urMvBlI2hip2604+HeX6rhKWESXZ7XYnXPHsWEZNU=";
+        rev = "c976f697a0dd0ea98e9836908c6954f490674239";
+        hash = "sha256-YpD1aY2qbQWz56v7EeuQDZNbUCZTEbecILQQN08uPJ0=";
       };
       inherit (import ../../../overlays/claude-plugin-sources.nix pkgs) superpowers ponytail;
       # Copy of a plugin without the skills it lists
@@ -35,7 +35,6 @@ _: {
           [
             "ponytail-gain"
             "ponytail-help"
-            "ponytail-review"
             "ponytail-audit"
           ]
           ''
@@ -46,12 +45,12 @@ _: {
       claude-mem = pkgs.fetchFromGitHub {
         owner = "thedotmack";
         repo = "claude-mem";
-        rev = "7cf21292dbd4de396a7d71e8b0ca3daf7623d455"; # v17.2.0
-        hash = "sha256-YdaX1+EnVhdNkNKSycxaUtkVdDZ4MsOUW/hp0rOM39M=";
+        rev = "86900b43ea719ccf1ed36d8a197147ab8801a27f"; # v17.4.0
+        hash = "sha256-JBakS0c+n57fAHRuG9Le4Obi8VRkukSMmnlMidc+EOU=";
       };
       claude-mem-plugin = pkgs.stdenvNoCC.mkDerivation {
         pname = "claude-mem-plugin";
-        version = "17.2.0";
+        version = "17.4.0";
         src = "${claude-mem}/plugin";
         nativeBuildInputs = [ pkgs.unstable.bun ];
         nodeOs = pkgs.stdenv.hostPlatform.node.platform;
@@ -65,8 +64,8 @@ _: {
         outputHashMode = "recursive";
         outputHash =
           {
-            aarch64-darwin = "sha256-yiawEGSfSfW/N+jwkEjIW6WVG2p2DAmWhDivZO3nqus=";
-            x86_64-linux = "sha256-xaCx6lDXJOV7aQvNC/tXAnJJGwxIjf58S7H7uRprWQU=";
+            aarch64-darwin = "sha256-UoX/n65ZQPE8JP4lZJJTwfn4JSkOsR0JDj/Pwitylac=";
+            x86_64-linux = "sha256-qnyEtRGvnFexQmY/VYpw4pD5OoXeBBsknBb27ZEftsM=";
           }
           .${pkgs.stdenv.hostPlatform.system};
       };
@@ -105,21 +104,22 @@ _: {
       impeccable = pkgs.fetchFromGitHub {
         owner = "pbakaus";
         repo = "impeccable";
-        rev = "skill-v4.13.1";
-        hash = "sha256-2NCyHkkQUFZBtF+i2VGXnjXB3/uPJu/ot6sR0sMLDc4=";
+        rev = "skill-v4.13.8";
+        hash = "sha256-Wo0pTsJMNW0fvTs8zNYmlY26kfuXKjjnZU1sxS9HNp4=";
       };
       impeccableEngine =
         {
           aarch64-darwin = {
             platform = "darwin-arm64";
-            hash = "sha256-BL+a7F1nGKrBLGdXbWk/7mx+G3LG+pgkirJ6acGNHzQ=";
+            hash = "sha256-wEDiovHXZuN8DpTEbWSm73ebwIPC6yAM3v6k1WfQ5No=";
           };
           x86_64-linux = {
             platform = "linux-x64";
-            hash = "sha256-oR9uYyY8svjnUArqbB+aRhlKftMFwsIgVPFmwBn7gzQ=";
+            hash = "sha256-E7MhZcN6aTv8PyoGb08P/nlB+nh0AZmsMVLw6oEponQ=";
           };
         }
         .${pkgs.stdenv.hostPlatform.system};
+      # Engine tag must match the skill tag's scripts/VERSION, else the launcher downloads its own.
       # The launcher prefers an engine at scripts/bin/<os>-<arch>/ over downloading one into ~/.impeccable.
       impeccable-plugin = pkgs.runCommand "impeccable-plugin" { } ''
         cp -r ${impeccable}/plugin $out
@@ -127,7 +127,7 @@ _: {
         scripts=$out/skills/impeccable/scripts
         install -Dm755 ${
           pkgs.fetchurl {
-            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.35/impeccable-${impeccableEngine.platform}";
+            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.42/impeccable-${impeccableEngine.platform}";
             inherit (impeccableEngine) hash;
           }
         } $scripts/bin/${impeccableEngine.platform}/impeccable
@@ -330,6 +330,7 @@ _: {
             effortLevel = "xhigh";
             modelSettings = {
               "claude-opus-5-5".effortLevel = "high";
+              "claude-opus-5".effortLevel = "xhigh"; # fallback target of Opus 5.5
               "claude-sonnet-5-5".effortLevel = "xhigh";
               "claude-haiku-5-5".effortLevel = "xhigh";
               "claude-fable-5-1".effortLevel = "high";
@@ -514,7 +515,7 @@ _: {
             promptSuggestionEnabled = false;
             autoMemoryEnabled = true;
             autoDreamEnabled = true;
-            remoteControlAtStartup = true;
+            remoteControlAtStartup = false; # Off so split-pane teammates stay local; start the lead with `claude --rc`.
             feedbackSurveyRate = 0;
             tui = "fullscreen";
           };
