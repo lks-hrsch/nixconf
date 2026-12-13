@@ -19,6 +19,9 @@
         (modulesPath + "/profiles/qemu-guest.nix")
       ];
 
+      # netcup SCP talks to the agent (status, consistent snapshots via fsfreeze).
+      services.qemuGuest.enable = true;
+
       hardware.facter.reportPath =
         if builtins.pathExists ./facter.json then
           ./facter.json
@@ -27,20 +30,21 @@
 
       networking = {
         hostName = "mercury";
-        hosts = {
-          "127.0.0.1" = [
-            "open-webui.deimos.mars.lukashirsch.de"
-            "netbird.lukashirsch.de"
-            "authelia.lukashirsch.de"
-            "auth.lukashirsch.de"
-          ];
-        };
         # netcup nameservers
         nameservers = [
           "46.38.225.230"
           "46.38.252.230"
           "2a03:4000:0:1::e1e6"
         ];
+        hosts = {
+          "127.0.0.1" = [
+            "mercury.lukashirsch.de"
+            # services
+            "netbird.lukashirsch.de"
+            "authelia.lukashirsch.de"
+            "auth.lukashirsch.de"
+          ];
+        };
       };
       hardware.graphics.enable = false; # not needed on a headless VPS Servers
 
@@ -55,6 +59,6 @@
         };
       };
 
-      system.stateVersion = "25.11";
+      system.stateVersion = "26.11";
     };
 }

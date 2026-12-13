@@ -176,4 +176,4 @@ authelia crypto hash generate pbkdf2 --variant sha512 --iterations 310000 --pass
      admin UI's version display instead, then pin all three together
      (upstream requires matching management/proxy versions).
 3. Optionally add Authelia forward-auth for Vaultwarden.
-4. Restrict SSH to VPN paths only.
+4. ~~Restrict SSH to VPN paths only.~~ Done: `services.openssh.openFirewall = false`.

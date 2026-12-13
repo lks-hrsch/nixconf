@@ -1,5 +1,6 @@
 # Native Traefik, a thin extension of upstream services.traefik (the server
-# role: mercury, deimos, phobos). Hosts import flake.modules.nixos.traefik for
+# role: mercury, deimos, phobos, earth). Each host sets traefik.sopsFile (the
+# DNS-01 token and ACME email). Hosts import flake.modules.nixos.traefik for
 # the shared static defaults and the services.traefik.routes option; each
 # feature file declares its routes next to its container, with the pinned proxy
 # IP in a local let binding. Dynamic config changes restart Traefik (upstream
@@ -80,10 +81,37 @@ _: {
         description = "One HTTP router (websecure, letsencrypt) plus its service per entry.";
       };
 
+      options.traefik.sopsFile = mkOption {
+        type = types.path;
+        description = "sops file holding traefik/cloudflare-dns-api-token and traefik/email (ACME DNS-01).";
+      };
+
       config = {
+        sops = {
+          secrets = lib.genAttrs [ "traefik/cloudflare-dns-api-token" "traefik/email" ] (_: {
+            inherit (config.traefik) sopsFile;
+            owner = "root";
+            group = "root";
+            mode = "0400";
+            restartUnits = [ "traefik.service" ];
+          });
+
+          templates."traefik.env" = {
+            owner = "root";
+            group = "root";
+            mode = "0400";
+            content = ''
+              TZ="${config.time.timeZone}"
+              CF_DNS_API_TOKEN=${config.sops.placeholder."traefik/cloudflare-dns-api-token"}
+              ACME_EMAIL=${config.sops.placeholder."traefik/email"}
+            '';
+          };
+        };
+
         services.traefik = {
           enable = true;
           package = pkgs.unstable.traefik;
+          environmentFiles = [ config.sops.templates."traefik.env".path ];
           # The upstream module adds providers.file for the dynamic config itself.
           staticConfigOptions = {
             log.level = "INFO";
