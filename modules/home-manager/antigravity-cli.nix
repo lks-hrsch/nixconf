@@ -11,13 +11,16 @@ _: {
         enable = true;
         package = pkgs.unstable.antigravity-cli;
         enableMcpIntegration = true;
+        # agy writes settings.json itself (onboarding, /model, trust prompts); a read-only store
+        # symlink fails with "failed to save settings". Declared values still win at activation.
+        mutableSettings = true;
         # Same skills as Claude Code (skills/skills.nix).
         inherit (config.programs.claude-code) skills;
 
         settings = {
           # The /model label, not the id (gemini-4-neon-high).
           model = "Gemini 4 Neon (High)";
-          # settings.json is read-only, so trusting a folder in agy can't be saved: list them here.
+          # Lists replace saved ones on activation, so folders trusted in agy are reset: list them here.
           trustedWorkspaces = [ "${home}/Documents/repos.nosync/github.com.nosync/lkshrsch" ];
           agentMode = "auto";
           showTips = false;
