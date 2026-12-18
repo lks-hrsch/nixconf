@@ -33,7 +33,7 @@ in
               type = "stdio";
               command = "npx";
               args = [
-                "@bitbonsai/mcpvault@0.18.9"
+                "@bitbonsai/mcpvault@0.19.1"
                 # Private vault only — the work-develappers vault is not exposed via MCP.
                 "${config.home.homeDirectory}/${obsidianBasePath}/private"
               ];

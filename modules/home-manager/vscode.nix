@@ -31,6 +31,7 @@
 
         # AI Tools
         "anthropic.claude-code"
+        "google.google-antigravity"
 
         # nix extensions
         "jnoortheen.nix-ide"

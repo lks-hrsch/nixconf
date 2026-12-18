@@ -12,6 +12,7 @@
     { ... }:
     {
       imports = with config.flake.modules.homeManager; [
+        antigravity-cli
         claude-code
         git
         gpg

@@ -11,12 +11,12 @@ _: {
         text = builtins.readFile ./statusline-command.sh;
         executable = true;
       };
-      # anthropics/claude-plugins-official, pinned to latest main as of 2026-12-13
+      # anthropics/claude-plugins-official, pinned to latest main as of 2026-12-18
       official = pkgs.fetchFromGitHub {
         owner = "anthropics";
         repo = "claude-plugins-official";
-        rev = "c976f697a0dd0ea98e9836908c6954f490674239";
-        hash = "sha256-YpD1aY2qbQWz56v7EeuQDZNbUCZTEbecILQQN08uPJ0=";
+        rev = "03ee161f621d745fa84a4b88e935cebdbf446fd3";
+        hash = "sha256-IYhim1zZ51UyX1V6xh3IO+0Sb1Tnh3kYG3VgPkxyTWY=";
       };
       inherit (import ../../../overlays/claude-plugin-sources.nix pkgs) superpowers ponytail;
       # Copy of a plugin without the skills it lists
@@ -105,18 +105,18 @@ _: {
       impeccable = pkgs.fetchFromGitHub {
         owner = "pbakaus";
         repo = "impeccable";
-        rev = "skill-v4.13.8";
-        hash = "sha256-Wo0pTsJMNW0fvTs8zNYmlY26kfuXKjjnZU1sxS9HNp4=";
+        rev = "skill-v4.13.16";
+        hash = "sha256-/LK+AjlXFmB3LTDKZdkRTQdPHUw4LcghV9M9NSNVU4I=";
       };
       impeccableEngine =
         {
           aarch64-darwin = {
             platform = "darwin-arm64";
-            hash = "sha256-wEDiovHXZuN8DpTEbWSm73ebwIPC6yAM3v6k1WfQ5No=";
+            hash = "sha256-QllxjM2/QVK3DcD62g5yQkeQRvxXnl+z+PeEHbNz4fQ=";
           };
           x86_64-linux = {
             platform = "linux-x64";
-            hash = "sha256-E7MhZcN6aTv8PyoGb08P/nlB+nh0AZmsMVLw6oEponQ=";
+            hash = "sha256-A1RyXj3fFoAVFN7LJ9CiHUHCRRtSRggGXwdonPpXw9g=";
           };
         }
         .${pkgs.stdenv.hostPlatform.system};
@@ -128,7 +128,7 @@ _: {
         scripts=$out/skills/impeccable/scripts
         install -Dm755 ${
           pkgs.fetchurl {
-            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.42/impeccable-${impeccableEngine.platform}";
+            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-${impeccableEngine.platform}";
             inherit (impeccableEngine) hash;
           }
         } $scripts/bin/${impeccableEngine.platform}/impeccable
@@ -145,9 +145,19 @@ _: {
         rev = "006cacaf0b96995fb96a0c1266aa28b259add85f"; # 0.2.2
         hash = "sha256-XyC9IhrTgV2mwBDt1iqijpCqIeSdySQs7/wtaMWi+Uo=";
       };
-      pluginSkillNames = lib.attrNames config.programs.claude-code.plugins ++ [
-        "claude-code-home-manager"
-      ];
+      # yuting0624/antigravity-for-claude-code: delegates work to `agy` (antigravity-cli.nix), v0.32.3
+      antigravity = pkgs.fetchFromGitHub {
+        owner = "yuting0624";
+        repo = "antigravity-for-claude-code";
+        rev = "8c3f87845dc251bdf637d2724f031505796e8b07";
+        hash = "sha256-Wv1Y7J0lq3Q3BEET7LpHzZbbDlTLzjMVx6aErOtz65Y=";
+      };
+      # antigravity stays out of ~/.claude-work: its delegation nudge would send work code to the personal Gemini login.
+      pluginSkillNames =
+        lib.attrNames (removeAttrs config.programs.claude-code.plugins [ "antigravity" ])
+        ++ [
+          "claude-code-home-manager"
+        ];
     in
     {
       # Decrypted at activation, read at runtime by the aliases below — keeps secrets out of the Nix store.
@@ -211,11 +221,13 @@ _: {
           # ~/.claude-work: CLAUDE_CONFIG_DIR for claude-work/-collana/-develappers — mirrors the
           # base setup so those sessions get the same settings, statusline and skills.
           ".claude-work/statusline-command.sh" = statusline;
+          # Since 2.1.347 a set CLAUDE_CONFIG_DIR stops loading ~/.claude/CLAUDE.md, so import it.
+          ".claude-work/CLAUDE.md".text = "@~/.claude/CLAUDE.md\n";
           # Same settings, but work runs Sonnet with an Opus advisor.
           ".claude-work/settings.json".source =
             pkgs.runCommand "claude-work-settings.json" { nativeBuildInputs = [ pkgs.jq ]; }
               ''
-                jq '.model = "sonnet" | .advisorModel = "opus"' \
+                jq '.model = "sonnet" | .advisorModel = "opus" | del(.extraKnownMarketplaces["antigravity-for-claude-code"])' \
                   ${config.home.file."${config.programs.claude-code.configDir}/settings.json".source} > $out
               '';
         }
@@ -259,6 +271,7 @@ _: {
             inherit ponytail;
             inherit impeccable;
             "1password" = onepassword;
+            antigravity-for-claude-code = antigravity;
           };
 
           plugins = {
@@ -273,6 +286,7 @@ _: {
             ponytail = ponytail-customised;
             impeccable = impeccable-plugin;
             "1password" = onepassword;
+            inherit antigravity;
           };
 
           lspServers = {
@@ -363,6 +377,7 @@ _: {
               CLAUDE_MEM_AUTO_UPDATE = "false"; # v15.14.0 auto-update rewrites ~/.claude/plugins behind the Nix pin.
               CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"; # Named subagents now launch as teammates.
               DISABLE_AUTOUPDATER = "1";
+              CLAUDE_PLUGIN_OPTION_DEFAULT_TIER = "pro"; # antigravity plugin: agy-delegate uses Neon High (with fallbacks), not agy's own setting
             };
 
             permissions = {

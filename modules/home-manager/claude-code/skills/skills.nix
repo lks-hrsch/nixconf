@@ -20,8 +20,8 @@ _: {
       mattpocockSkills = {
         owner = "mattpocock";
         repo = "skills";
-        rev = "fe3b143d813e0d9f0b22531e4e4c5f239745d643";
-        hash = "sha256-iN7Ynrt9tr+unpt0f1/hgc09jt/Ob0TnVFA+NRUkIKY=";
+        rev = "61703f8f71d668e40369940cc95e0d758d02e67b";
+        hash = "sha256-DyMKTrOgl2y2Zzw8jMeSJmXpaeDROrUUjrPlN+H3fsM=";
       };
 
       mattpocock =
@@ -69,8 +69,8 @@ _: {
           obsidian = {
             owner = "bitbonsai";
             repo = "mcpvault";
-            rev = "79656b18f73d360d0e80d6b1c58bd959135ca6dd"; # v0.18.9
-            hash = "sha256-FBVtmui1jwEWRfGVJzvyzatqUbnubRf+TGEPIxdePdk=";
+            rev = "8ee4ac57b60bf92126ea53ff0cc1d41b06c480df"; # v0.19.1
+            hash = "sha256-OzVY70qY1ouOUOm6ZTv7/UeEvuZOyoG1kJzUbSBMWMI=";
             subdir = "skills/obsidian";
           };
         };
@@ -94,13 +94,13 @@ _: {
       # graphify ships one SKILL.md per agent plus per-agent references/, so postFetch keeps the Claude
       # pair in the layout `graphify install` writes (minus its .graphify_version stamp). Bump the
       # version with its hash: it also pins the CLI and the hooks below.
-      graphifyVersion = "0.9.125";
+      graphifyVersion = "0.9.130";
       graphify = pkgs.fetchFromGitHub {
         name = "graphify-skills-${graphifyVersion}";
         owner = "Graphify-Labs";
         repo = "graphify";
         rev = "v${graphifyVersion}";
-        hash = "sha256-X8wILY9XXA4an022Kc2QE1TOnMLatXVd8cHV7aIwylk=";
+        hash = "sha256-rxs/alTYou4xeUO/rR4MPqgG31MTP+Y2Vn5zcoChsgM=";
         postFetch = ''
           tmp=$(mktemp -d)
           mv $out/graphify/skills/claude/references $tmp/references
