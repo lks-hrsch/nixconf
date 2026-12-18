@@ -13,6 +13,8 @@ in
     let
       smb = config.homeNasMountsSMB;
       nfs = config.homeNasMountsNFS;
+      # Resolves to the NAS (192.168.1.16) on the LAN, over wg0 and publicly.
+      nasHost = "nas.mars.lukashirsch.de";
     in
     {
       options = {
@@ -21,35 +23,34 @@ in
 
           server = lib.mkOption {
             type = lib.types.str;
-            description = "NAS address — hostname or IP.";
-            example = "mars.lukashirsch.de";
+            default = nasHost;
+            description = "NAS address, hostname or IP.";
           };
 
           shares = lib.mkOption {
             type = lib.types.listOf lib.types.str;
-            description = "SMB share names; each mounts at /mnt/mars/<share>.";
-            example = [
+            default = [
+              "backup"
+              "benchmark"
               "home"
+              "media"
+              "photos"
+              "university"
               "datasets"
             ];
+            description = "SMB share names; each mounts at /mnt/mars/<share>.";
           };
 
           cifsVersion = lib.mkOption {
             type = lib.types.str;
-            default = "default";
+            default = "3.1.1";
             description = "SMB protocol version (the `vers=` mount option).";
           };
 
           mountTimeoutSec = lib.mkOption {
             type = lib.types.ints.positive;
-            default = 5;
+            default = 60;
             description = "x-systemd.mount-timeout, in seconds.";
-          };
-
-          extraPackages = lib.mkOption {
-            type = lib.types.listOf lib.types.package;
-            default = [ ];
-            description = "Extra packages needed alongside cifs-utils (e.g. samba for gvfs browsing).";
           };
         };
 
@@ -58,8 +59,8 @@ in
 
           server = lib.mkOption {
             type = lib.types.str;
-            description = "NAS address — hostname or IP.";
-            example = "192.168.1.16";
+            default = nasHost;
+            description = "NAS address, hostname or IP.";
           };
 
           shares = lib.mkOption {
@@ -96,7 +97,11 @@ in
         (lib.mkIf smb.enable {
           sops.secrets."smb-credentials-mars".owner = username;
 
-          environment.systemPackages = [ pkgs.cifs-utils ] ++ smb.extraPackages;
+          # samba: gvfs share browsing in Nautilus.
+          environment.systemPackages = [
+            pkgs.cifs-utils
+            pkgs.samba
+          ];
 
           fileSystems = lib.genAttrs' smb.shares (
             share:

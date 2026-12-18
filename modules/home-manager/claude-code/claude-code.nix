@@ -483,6 +483,13 @@ _: {
                 "Read(~/.ssh/**)"
                 "Read(~/.gnupg/**)"
                 "Read(~/.config/sops/**)"
+                # decrypted sops-nix secrets (// = absolute path): home-manager links, macOS temp dir, NixOS /run
+                "Read(~/.config/sops-nix/**)"
+                "Read(//private/var/folders/**/secrets.d/**)"
+                "Read(//var/folders/**/secrets.d/**)"
+                "Read(//run/secrets/**)"
+                "Read(//run/secrets.d/**)"
+                "Read(//run/secrets-for-users/**)"
                 "Read(~/.config/op/**)"
                 "Read(~/.config/gh/**)"
                 "Read(~/.aws/**)"

@@ -1,1 +1,0 @@
-darwin-rebuild switch --flake ".#MacBook-000553"
