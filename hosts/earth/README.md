@@ -10,9 +10,8 @@ wg0 clients keep working while mercury is down.
 - NetBird client, like mercury
 - Second private DNS endpoint for wg0 clients (Blocky on `10.10.1.3:53`)
 
-Status: **still Ubuntu + Docker Compose, not managed by this flake.** The
-migration is planned in [MIGRATION.md](MIGRATION.md). Until it is done,
-"Current" below is the truth and "Target" is the plan.
+Status: NixOS, managed by this flake since 2026-12 (reinstalled in place from
+Ubuntu + Docker Compose; the old setup is in `git log -- hosts/earth`).
 
 ## Hosting
 
@@ -20,7 +19,7 @@ migration is planned in [MIGRATION.md](MIGRATION.md). Until it is done,
 | --- | --- |
 | Provider | netcup (KVM, `product_name` "KVM Server") |
 | CPU / RAM | 4 vCPU / 3.8 GiB, no swap |
-| Disk | `/dev/vda` 120 GB (Ubuntu: 1 MB bios_grub, 1 GB `/boot`, 119 GB `/`) |
+| Disk | `/dev/vda` 120 GB, disko layout copied from mercury (hybrid EF02 + ESP) |
 | Firmware | BIOS (no `/sys/firmware/efi`), same as mercury |
 | IPv4 | `85.209.49.247/22`, gateway `85.209.48.1` |
 | IPv6 | `2a03:4000:41:7e7:b4cc:11ff:fefe:8cd0/64` (no AAAA records published) |
@@ -37,52 +36,14 @@ Both zones are on Cloudflare (the same account as lukashirsch.de).
 | `staudenstuebler.de` | A `85.209.49.247` | `10.10.1.3` | live slot |
 | `www.staudenstuebler.de` | CNAME `earth.staudenstuebler.de` | `10.10.1.3` (via apex) | live slot |
 | `test.staudenstuebler.de` | CNAME `earth.staudenstuebler.de` | `10.10.1.3` (via apex) | test slot, wg0 + NetBird only |
-| `npm.earth.staudenstuebler.de` | A `85.209.49.247` | `10.10.1.3` (via apex) | removed with NPM |
+| `npm.earth.staudenstuebler.de` | A `85.209.49.247` | `10.10.1.3` (via apex) | NPM is gone: delete the record |
 
 Inside wg0 every earth name resolves to `10.10.1.3`. The `wg0Peers.earth`
 endpoint (`earth.staudenstuebler.de:51821`) must therefore be resolved by a
-non-wg0 resolver.
+non-wg0 resolver. For the same reason a reinstall must target the public IP
+`85.209.49.247` literally.
 
-## Current state (Ubuntu 26.04, Docker Compose)
-
-Everything lives in `/root/stacks/<stack>/compose.yml` with bind mounts next to
-it (no named Docker volumes).
-
-| Stack | Container | Image | Purpose | Exposure |
-| --- | --- | --- | --- | --- |
-| `external-access` | nginx-proxy-manager | `jc21/nginx-proxy-manager:latest` | Reverse proxy + Let's Encrypt (HTTP-01), mounts the Docker socket | `80`, `443` public |
-| `wordpress-staudenstuebler-slot1` | wordpress + mysql | `wordpress:7.1`, `mysql:8.0` | Live site (1.7 GB) | `staudenstuebler.de`, `www.` |
-| `wordpress-staudenstuebler-slot2` | wordpress + mysql | `wordpress:7.1`, `mysql:8.0` | Test site (1.1 GB) | `test.staudenstuebler.de`, wg0 only |
-| `wordpress-staudenstuebler-slot3` | (not running) | same | Empty spare slot (16 KB) | none |
-| `dns` | blocky | `spx01/blocky:latest` | wg0 resolver, `customDNS` mirrors mercury's | `10.10.1.3:53` tcp+udp |
-| `maintanance` | watchtower | `nickfedor/watchtower:latest` | Daily image updates at 01:00, cleanup on | none |
-
-Host level:
-
-- **wg-quick `wg0`** from `/etc/wireguard/wg0.conf`: 16 peers (11 with a
-  preshared key). The peer set matches mercury's `vpn.nix` list, with mercury
-  (`10.10.1.1`, endpoint `5.45.99.133:51821`) in place of earth.
-- **ufw**: allows `443`, `51821/udp`, and `22/tcp` on wg0 only. Port `80` is
-  open anyway because Docker publishes around ufw.
-- **NPM proxy hosts**: `npm.earth.staudenstuebler.de` (NPM admin, port 81) and
-  `test.staudenstuebler.de` are restricted to `allow 10.10.1.1/24; deny all`;
-  the live site is open. No redirection hosts, streams or custom certs.
-- **WordPress**: each slot's `wp-data/wp-config.php` hardcodes its URL
-  (`WP_HOME`/`WP_SITEURL`, slot1 `https://staudenstuebler.de`, slot2
-  `https://test.staudenstuebler.de`). MySQL runs with
-  `--default-authentication-plugin=mysql_native_password`, database
-  `wordpress`, user `wordpress_user`.
-- **`/root/stacks/sync-slots.sh <src> <dst>`** rsyncs `db-data/` and `wp-data/`
-  between slots. It copies live MySQL files and overwrites the target's
-  `wp-config.php` (and with it the target's URL).
-- **Backup**: TrueNAS rsync task 2 on mars pulls `root@10.10.1.3:/root/stacks`
-  daily at 00:00 into `/mnt/pool/backup/server/earth/root` (archive, compress,
-  `--delete`, `--no-perms`, mars root's default key). The MySQL files are
-  copied live, so the DB copy is crash-consistent at best. `pool/backup` has
-  only a weekly snapshot (task 18, Sunday 00:00, kept 8 weeks).
-- No monitoring, no NetBird client. Pending: 24 apt updates and a reboot.
-
-## Target state (NixOS)
+## Setup (NixOS)
 
 Follows mercury's conventions (`.claude/rules/hosts.md`).
 
@@ -91,7 +52,7 @@ Follows mercury's conventions (`.claude/rules/hosts.md`).
 | OS install | nixos-anywhere + disko + nixos-facter, in place on the same VPS, BIOS boot |
 | Role | `server` role: native Traefik, Alloy shipping logs and metrics to deimos, `traefik.earth.lukashirsch.de` dashboard |
 | Reverse proxy | native Traefik, Cloudflare DNS-01 with an earth-only token (`Zone:DNS:Edit` on `staudenstuebler.de` and `lukashirsch.de`); NPM and its admin host are gone |
-| WordPress | two slots (slot1, slot2) as Podman quadlets, `wordpress:7.1` + `mysql:8.0`; slot3 is dropped |
+| WordPress | two slots (slot1, slot2) as Podman quadlets, `wordpress:7.1` + `mysql:9.7` |
 | Slot data | stays in `/root/stacks/wordpress-staudenstuebler-slotN/{db-data,wp-data}` |
 | Blocky | Podman quadlet on `10.10.1.3:53`, `customDNS` shared with mercury (one source) |
 | wg0 | `networking.wg-quick.interfaces.wg0`, same private key and `10.10.1.3`; peer list shared with mercury |
@@ -135,15 +96,45 @@ Follows mercury's conventions (`.claude/rules/hosts.md`).
 - Mars rsync task 2 keeps pulling all of `/root/stacks`, `db-data/` included.
   The live `db-data/` copy may be inconsistent; restore from the dump.
 - No daily snapshot on `pool/backup` for now (only the weekly one).
+- `hosts/earth/_backup` (gitignored) holds the pre-migration backup, DB
+  credentials included: never commit it. Its `stacks.tgz` has MySQL 8.0
+  datadirs that 9.7 cannot open; restore from its `.sql` dumps.
 
-### After the migration
+### Restore
 
-- Upgrade MySQL `8.0` (end of life since April 2026) to `8.4` LTS as its own
-  step. `mysql_native_password` is off by default in 8.4.
+- **Disable mars rsync task 2 first**: its nightly `--delete` pull would
+  mirror an empty or half-restored earth over the backup.
+- The quadlets start on empty bind mounts. Stop `wordpress-slotN` and
+  `mysql-slotN` and wipe `db-data`/`wp-data` before extracting: a fresh InnoDB
+  instance mixed with the restored files corrupts it.
+- `wp-config.php` is never regenerated, so it must eval
+  `WORDPRESS_CONFIG_EXTRA` (`grep -c WORDPRESS_CONFIG_EXTRA` gives 1 per slot)
+  and carry no static `WP_HOME`/`WP_SITEURL` defines.
+
+### Open items
+
+- MySQL 8.0 to 9.7 LTS is done (dump and reload into a fresh datadir); the
+  old datadirs are kept as `db-data-mysql80` until deleted by hand.
 - Review the `wp-file-manager` and `ultimate-member` plugins: both have had
   critical remote-takeover CVEs.
+- NetBird clients resolve `test.staudenstuebler.de` publicly and arrive from
+  their public IP, so they need a NetBird DNS entry pointing at earth's
+  NetBird IP to pass `internal-ipallowlist`.
+- The wg0 peer list is shared with mercury (`hubClients` in
+  `secrets/wireguard-wg0.nix`). If a client ever needs a PSK on one hub only,
+  it needs a per-hub flag.
+- Unverified migration leftovers: Cloudflare `npm.earth.staudenstuebler.de`
+  record, the netcup snapshot, `/root/stacks.tgz` on earth, `$HOME/earth-extra`
+  on the Mac, public port 22 closed after the deploy.
 
-## Deploy (after migration)
+## Reinstall
+
+As in mercury's README (sops key via `--extra-files`, nixos-anywhere with
+`--generate-hardware-config nixos-facter hosts/earth/facter.json`), against
+`root@85.209.49.247`. Public SSH is closed and kexec drops wg0, so open public
+SSH on the old system first or use the netcup console.
+
+## Deploy
 
 ```bash
 nix run nixpkgs#nixos-rebuild-ng -- switch --flake .#earth --build-host root@10.10.1.3 --target-host root@10.10.1.3

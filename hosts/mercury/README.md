@@ -135,6 +135,51 @@ Backbone/admin plane
   `brave_pare`). Find them with `podman ps --all --filter status=exited` and
   remove them with `podman rm`.
 
+## Identity bootstrap
+
+LLDAP users, created after the first start with the built-in admin:
+
+- `admin-lkshrsch`: human admin.
+- `admin-authelia`: Authelia's bind user, DN
+  `uid=admin-authelia,ou=people,dc=lukashirsch,dc=de` (`authelia/ldap-user`).
+
+The Authelia OIDC private key and client secret hashes live in
+`secrets/stacks-mercury.yaml`. To generate new ones:
+
+```bash
+authelia crypto pair rsa generate --directory ./authelia-oidc
+authelia crypto hash generate pbkdf2 --variant sha512 --iterations 310000 --password '<password>'
+```
+
+## Open items
+
+- lldap (`stable`) and simple-ical-server (`latest`) still float; every other
+  image is pinned.
+
+## Reinstall (nixos-anywhere)
+
+Wipes the disk. Seed the sops age key so wg0 and the secrets come up on first
+boot:
+
+```bash
+rm -rf "$HOME/mercury-extra"
+mkdir -p "$HOME/mercury-extra/etc/sops/age"
+install -m 600 "$HOME/.config/sops/age/keys.txt" "$HOME/mercury-extra/etc/sops/age/keys.txt"
+
+sudo -E nix run github:nix-community/nixos-anywhere -- \
+  -L --build-on remote \
+  --flake .#mercury \
+  --generate-hardware-config nixos-facter hosts/mercury/facter.json \
+  --extra-files "$HOME/mercury-extra" \
+  root@mercury.lukashirsch.de
+```
+
+SSH is closed publicly (`services.openssh.openFirewall = false`) and kexec
+drops wg0, so a reinstall needs public SSH on the old system or the netcup
+console. First boot checks: `wg show`, `podman ps -a`,
+`dig @10.10.1.1 mercury.lukashirsch.de` (expects `10.10.1.1`), then the
+Authelia login and NetBird OIDC login.
+
 ## Deploy
 
 From `lkshrsch-workstation` (x86_64-linux, builds locally):
