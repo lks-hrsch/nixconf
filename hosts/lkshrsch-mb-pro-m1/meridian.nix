@@ -9,13 +9,34 @@
   # instead of `claude login`. Both secrets come from sops at runtime and
   # never enter the Nix store or plist.
   configurations.darwin."lkshrsch-mb-pro-m1".module =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       # From meridian's flake; fall back to .default if the attr is renamed.
       meridianBase =
         inputs.meridian.packages.${pkgs.stdenv.hostPlatform.system}.meridian
           or inputs.meridian.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      meridian = meridianBase.override { claude-code = pkgs.unstable.claude-code; };
+      agy = pkgs.unstable.antigravity-cli;
+      # Meridian's Antigravity backend accepts exactly one agy version (1.5.27 at rev 41fa90e),
+      # which nixpkgs skipped. Accept the packaged agy instead.
+      # shortcut: untested upstream pairing, drop once Meridian's gate matches nixpkgs' agy.
+      meridian = (meridianBase.override { claude-code = pkgs.unstable.claude-code; }).overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/proxy/backends/antigravityRuntime.ts \
+            --replace-fail 'AG_VALIDATED_CLI_VERSION = "1.5.27"' 'AG_VALIDATED_CLI_VERSION = "${agy.version}"'
+        '';
+        # Upstream's node_modules hash assumes its own bun; following our nixpkgs-unstable changes it.
+        # shortcut: re-pin after each meridian bump (build prints the "got:" hash).
+        passthru = old.passthru // {
+          node_modules = old.passthru.node_modules.overrideAttrs {
+            outputHash = "sha256-AM2ez86bMsXxn+M3QdQZ+u0mIVMM983SX/bPfboS38I=";
+          };
+        };
+      });
 
       keyPath = config.sops.secrets."meridian/api-key".path;
       tokenPath = config.sops.secrets."meridian/oauth-token".path;
@@ -76,6 +97,11 @@
           EnvironmentVariables = {
             MERIDIAN_HOST = "0.0.0.0";
             MERIDIAN_PORT = "3456";
+            # Claude stays on /v1; Antigravity (Gemini via the signed-in agy CLI) on /antigravity/v1.
+            # Text only: the tool bridge (MERIDIAN_AGY_ALLOW_TOOL_BRIDGE) runs agy with
+            # --dangerously-skip-permissions.
+            MERIDIAN_BACKEND = "combined";
+            MERIDIAN_AGY_PATH = lib.getExe agy;
           };
           KeepAlive = true;
           RunAtLoad = true;

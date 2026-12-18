@@ -41,12 +41,6 @@ in
             description = "SMB share names; each mounts at /mnt/mars/<share>.";
           };
 
-          cifsVersion = lib.mkOption {
-            type = lib.types.str;
-            default = "3.1.1";
-            description = "SMB protocol version (the `vers=` mount option).";
-          };
-
           mountTimeoutSec = lib.mkOption {
             type = lib.types.ints.positive;
             default = 60;
@@ -117,7 +111,6 @@ in
                   "x-systemd.mount-timeout=${toString smb.mountTimeoutSec}s"
                   "x-systemd.requires=network-online.target"
                   "x-systemd.after=network-online.target"
-                  "vers=${smb.cifsVersion}"
                   "credentials=${config.sops.secrets."smb-credentials-mars".path}"
                   "uid=${toString uid}"
                   "gid=100"
