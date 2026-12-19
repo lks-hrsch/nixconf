@@ -1,5 +1,5 @@
 _: {
-  flake.modules.homeManager.claude-code =
+  flake.modules.homeManager.coding-agents =
     {
       pkgs,
       config,
@@ -8,7 +8,7 @@ _: {
     }:
     let
       statusline = {
-        text = builtins.readFile ./statusline-command.sh;
+        text = builtins.readFile ./statusline.sh;
         executable = true;
       };
       # anthropics/claude-plugins-official, pinned to latest main as of 2026-12-18
@@ -18,29 +18,6 @@ _: {
         rev = "03ee161f621d745fa84a4b88e935cebdbf446fd3";
         hash = "sha256-IYhim1zZ51UyX1V6xh3IO+0Sb1Tnh3kYG3VgPkxyTWY=";
       };
-      inherit (import ../../../overlays/claude-plugin-sources.nix pkgs) superpowers ponytail;
-      # Copy of a plugin without the skills it lists
-      trimPlugin =
-        name: src: skills: extra:
-        pkgs.runCommand name { nativeBuildInputs = [ pkgs.jq ]; } ''
-          cp -r ${src} $out
-          chmod -R u+w $out
-          ${lib.concatMapStringsSep "\n" (s: "rm -r $out/skills/${s}") skills}
-          ${extra}
-        '';
-
-      # ponytail
-      ponytail-customised =
-        trimPlugin "ponytail-customised" ponytail
-          [
-            "ponytail-gain"
-            "ponytail-help"
-            "ponytail-audit"
-          ]
-          ''
-            jq '.hooks -= ["./hooks/claude-band.json"]' ${ponytail}/.claude-plugin/plugin.json > $out/.claude-plugin/plugin.json
-            rm -r $out/.openclaw # OpenClaw copy of skills/, unused by Claude Code
-          '';
 
       # claude-mem
       claude-mem = pkgs.fetchFromGitHub {
@@ -70,7 +47,7 @@ _: {
           }
           .${pkgs.stdenv.hostPlatform.system};
       };
-      claude-mem-customised = trimPlugin "claude-mem-plugin-trimmed" claude-mem-plugin [
+      claude-mem-unusedSkills = [
         # maintainer or release workflows for the claude-mem repo itself
         "version-bump"
         "release"
@@ -99,53 +76,22 @@ _: {
         "standup"
         "pathfinder"
         "how-it-works"
-      ] "";
-
-      # pbakaus/impeccable: design skill, review agents and the design-detector hooks (plugin/).
-      impeccable = pkgs.fetchFromGitHub {
-        owner = "pbakaus";
-        repo = "impeccable";
-        rev = "skill-v4.13.16";
-        hash = "sha256-/LK+AjlXFmB3LTDKZdkRTQdPHUw4LcghV9M9NSNVU4I=";
-      };
-      impeccableEngine =
-        {
-          aarch64-darwin = {
-            platform = "darwin-arm64";
-            hash = "sha256-QllxjM2/QVK3DcD62g5yQkeQRvxXnl+z+PeEHbNz4fQ=";
-          };
-          x86_64-linux = {
-            platform = "linux-x64";
-            hash = "sha256-A1RyXj3fFoAVFN7LJ9CiHUHCRRtSRggGXwdonPpXw9g=";
-          };
-        }
-        .${pkgs.stdenv.hostPlatform.system};
-      # Engine tag must match the skill tag's scripts/VERSION, else the launcher downloads its own.
-      # The launcher prefers an engine at scripts/bin/<os>-<arch>/ over downloading one into ~/.impeccable.
-      impeccable-plugin = pkgs.runCommand "impeccable-plugin" { } ''
-        cp -r ${impeccable}/plugin $out
+      ];
+      claude-mem-customised = pkgs.runCommand "claude-mem-plugin-trimmed" { } ''
+        cp -r ${claude-mem-plugin} $out
         chmod -R u+w $out
-        scripts=$out/skills/impeccable/scripts
-        install -Dm755 ${
-          pkgs.fetchurl {
-            url = "https://github.com/pbakaus/impeccable/releases/download/engine-v0.1.51/impeccable-${impeccableEngine.platform}";
-            inherit (impeccableEngine) hash;
-          }
-        } $scripts/bin/${impeccableEngine.platform}/impeccable
-        # DO_NOT_TRACK only for impeccable: set globally it costs the security-guidance plugin its sign-in.
-        sed -i 's/^set -eu$/set -eu\nexport DO_NOT_TRACK=1/' $scripts/impeccable
-        grep -q '^export DO_NOT_TRACK=1$' $scripts/impeccable
+        ${lib.concatMapStringsSep "\n" (s: "rm -r $out/skills/${s}") claude-mem-unusedSkills}
       '';
 
-      # 1Password Developer Environments MCP (stable branch, as Anthropic's directory serves it).
-      # Runs the desktop app's 1password-mcp; needs Settings > Developer > "Integrate with MCP clients".
+      # 1Password stays Claude-only: its skill reads .env values, and agy has no Read(**/.env) deny rule.
+      # Needs Settings > Developer > "Integrate with MCP clients" in the 1Password desktop app.
       onepassword = pkgs.fetchFromGitHub {
         owner = "1Password";
         repo = "1password-claude-plugin";
         rev = "006cacaf0b96995fb96a0c1266aa28b259add85f"; # 0.2.2
         hash = "sha256-XyC9IhrTgV2mwBDt1iqijpCqIeSdySQs7/wtaMWi+Uo=";
       };
-      # yuting0624/antigravity-for-claude-code: delegates work to `agy` (antigravity-cli.nix), v0.32.3
+      # yuting0624/antigravity-for-claude-code: delegates work to `agy` (../agy), v0.32.3
       antigravity = pkgs.fetchFromGitHub {
         owner = "yuting0624";
         repo = "antigravity-for-claude-code";
@@ -223,11 +169,11 @@ _: {
           ".claude-work/statusline-command.sh" = statusline;
           # Since 2.1.347 a set CLAUDE_CONFIG_DIR stops loading ~/.claude/CLAUDE.md, so import it.
           ".claude-work/CLAUDE.md".text = "@~/.claude/CLAUDE.md\n";
-          # Same settings, but work runs Sonnet with an Opus advisor.
+          # Same settings, but work runs Sonnet.
           ".claude-work/settings.json".source =
             pkgs.runCommand "claude-work-settings.json" { nativeBuildInputs = [ pkgs.jq ]; }
               ''
-                jq '.model = "sonnet" | .advisorModel = "opus" | del(.extraKnownMarketplaces["antigravity-for-claude-code"])' \
+                jq '.model = "sonnet" | del(.extraKnownMarketplaces["antigravity-for-claude-code"])' \
                   ${config.home.file."${config.programs.claude-code.configDir}/settings.json".source} > $out
               '';
         }
@@ -238,6 +184,12 @@ _: {
             recursive = true;
           }
         ) config.programs.claude-code.skills
+        // lib.mapAttrs' (
+          name: content:
+          lib.nameValuePair ".claude-work/rules/${name}.md" (
+            if lib.hm.strings.isPathLike content then { source = content; } else { text = content; }
+          )
+        ) config.programs.claude-code.rules
         # HM links every plugin, and the plugin carrying the generated MCP/LSP servers, into
         # <configDir>/skills/<name>. Mirror those whole-directory links (recursive drops agents/commands).
         # Names come from the options: filtering config.home.file by prefix recurses infinitely.
@@ -261,15 +213,12 @@ _: {
       programs = {
         claude-code = {
           enable = true;
-          enableMcpIntegration = true;
           # wrapper prefixes LD_LIBRARY_PATH with alsa-lib, inherited by every shell it spawns;
           # stable alsa-lib keeps stable binaries (ffmpeg) off unstable's newer glibc
           package = pkgs.unstable.claude-code.override { inherit (pkgs) alsa-lib; };
+          # Cross-agent plugins live in ../plugins/; 1Password stays Claude-only (see above).
           marketplaces = {
-            inherit superpowers;
             inherit claude-mem;
-            inherit ponytail;
-            inherit impeccable;
             "1password" = onepassword;
             antigravity-for-claude-code = antigravity;
           };
@@ -281,10 +230,7 @@ _: {
             code-simplifier = "${official}/plugins/code-simplifier";
             hookify = "${official}/plugins/hookify";
             security-guidance = "${official}/plugins/security-guidance";
-            inherit superpowers;
             claude-mem = claude-mem-customised;
-            ponytail = ponytail-customised;
-            impeccable = impeccable-plugin;
             "1password" = onepassword;
             inherit antigravity;
           };
@@ -338,9 +284,6 @@ _: {
             outputStyle = "Concise";
             skillListingBudgetFraction = 0.05;
             model = "opus";
-            # Fable advises Opus sessions and Sonnet subagents; ~/.claude-work/settings.json overrides it.
-            # Gateway models have no advisor rank, so it stays off there.
-            advisorModel = "fable";
             # Top-level effortLevel only applies to legacy/custom models (gateway aliases);
             effortLevel = "xhigh";
             modelSettings = {
@@ -435,19 +378,14 @@ _: {
                 "WebFetch(domain:nix.dev)"
                 "WebFetch(domain:mynixos.com)"
                 "WebFetch(domain:wiki.nixos.org)"
-                # mcp
-                "mcp__plugin_hm_context7__*"
-                "mcp__plugin_hm_nixos__*"
-                "mcp__plugin_hm_grep-app__*"
+                # mcp (servers from ../mcp bring their own rules)
                 "ListMcpResourcesTool"
                 "ReadMcpResourceTool"
                 "mcp__ide__getDiagnostics"
-                # obsidian: named read tools only (a new mcpvault write tool must not be auto-allowed)
-                "mcp__plugin_hm_obsidian__read_*"
-                "mcp__plugin_hm_obsidian__list_*"
-                "mcp__plugin_hm_obsidian__get_*"
-                "mcp__plugin_hm_obsidian__search_notes"
-                "mcp__plugin_hm_obsidian__wiki_link"
+                # 1password: reads only; authenticate prompts in the app, writes/mounts stay on ask
+                "mcp__plugin_1password_1password__list_environments"
+                "mcp__plugin_1password_1password__list_secrets"
+                "mcp__plugin_1password_1password__list_local_env_files"
                 # grafana (user-scope ~/.claude.json): read-only only while it runs with --disable-write
                 "mcp__grafana__*"
                 # claude-mem: lookups only; save_memory, work_state_write and the corpus builders write
@@ -533,7 +471,7 @@ _: {
             };
             statusLine = {
               type = "command";
-              command = "bash ~/.claude/statusline-command.sh";
+              command = "zsh ~/.claude/statusline-command.sh";
             };
             promptSuggestionEnabled = false;
             autoMemoryEnabled = true;

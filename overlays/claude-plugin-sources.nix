@@ -1,5 +1,5 @@
-# GitHub source pins for claude-code.nix. Plain data, not a
-# module (import-tree would eval it) — imported with `pkgs` by whichever module needs it.
+# GitHub source pins shared by coding-agents/plugins/ (Claude Code and agy). Plain data,
+# not a module (import-tree would eval it) — imported with `pkgs` by whichever module needs it.
 pkgs: {
   # obra/superpowers — repo root is both the marketplace and the plugin
   superpowers = pkgs.fetchFromGitHub {

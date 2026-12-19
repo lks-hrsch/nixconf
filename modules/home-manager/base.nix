@@ -12,15 +12,12 @@
     { ... }:
     {
       imports = with config.flake.modules.homeManager; [
-        antigravity-cli
-        claude-code
+        coding-agents
         git
         gpg
         latex
         lazygit
-        mcp
         podman
-        skills
         sops
         ssh
         stylix

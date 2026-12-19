@@ -1,36 +1,84 @@
 _: {
-  # Antigravity CLI (`agy`), the Gemini-subscription counterpart of claude-code.nix.
+  # Antigravity CLI (`agy`), the Gemini-subscription counterpart of ../claude-code.
   # Sign in once per machine with `agy login` (OS keyring, not declarable).
-  flake.modules.homeManager.antigravity-cli =
-    { pkgs, config, ... }:
+  flake.modules.homeManager.coding-agents =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       home = config.home.homeDirectory;
     in
     {
-      programs.antigravity-cli = {
+      options.programs.antigravity-cli = {
+        hooks = lib.mkOption {
+          inherit (pkgs.formats.json { }) type;
+          default = { };
+          description = "Named agy hooks, one per file in ../hooks.";
+        };
+
+        plugins = lib.mkOption {
+          type = lib.types.attrsOf (lib.types.either lib.types.package lib.types.path);
+          default = { };
+          description = ''
+            Native Antigravity plugins, linked into ~/.gemini/config/plugins/<name>.
+            Each directory must ship plugin.json (or .antigravity-plugin/plugin.json) and may
+            contain skills/, rules/AGENTS.md, mcp_config.json, and root hooks.json.
+          '';
+        };
+      };
+
+      config.home.file = {
+        # agy reads hooks from here only, not from its settings.json.
+        ".gemini/config/hooks.json".text = builtins.toJSON config.programs.antigravity-cli.hooks;
+        ".gemini/antigravity-cli/statusline.sh" = {
+          source = ./statusline.sh;
+          executable = true;
+        };
+      }
+      # recursive = true mirrors home-manager's antigravity-cli.skills layout so every plugin
+      # directory and subdir is a real directory (not a directory symlink) for agy's scanner.
+      // lib.mapAttrs' (
+        name: source:
+        lib.nameValuePair ".gemini/config/plugins/${name}" {
+          inherit source;
+          recursive = true;
+        }
+      ) config.programs.antigravity-cli.plugins;
+
+      config.programs.antigravity-cli = {
         enable = true;
         package = pkgs.unstable.antigravity-cli;
-        enableMcpIntegration = true;
         # agy writes settings.json itself (onboarding, /model, trust prompts); a read-only store
         # symlink fails with "failed to save settings". Declared values still win at activation.
         mutableSettings = true;
-        # Same skills as Claude Code (skills/skills.nix).
-        inherit (config.programs.claude-code) skills;
 
         settings = {
           # The /model label, not the id (gemini-4-neon-high).
           model = "Gemini 4 Neon (High)";
           # Lists replace saved ones on activation, so folders trusted in agy are reset: list them here.
-          trustedWorkspaces = [ "${home}/Documents/repos.nosync/github.com.nosync/lkshrsch" ];
+          trustedWorkspaces = [
+            "${home}/Documents/repos.nosync/github.com.nosync/lkshrsch"
+            "${home}/repos.nosync"
+            "/etc/nixos"
+          ];
           agentMode = "auto";
           showTips = false;
           showFeedbackSurvey = false;
           notifications = true;
+          statusLine = {
+            type = "command";
+            command = "zsh ~/.gemini/antigravity-cli/statusline.sh";
+          };
         };
 
         # Rules are action(target). command(x) matches leading whole words, per subcommand of a
-        # pipe or &&, and misses /full/paths and `bash -c`, hence the regex: denies. deny > ask > allow.
+        # pipe or &&, and misses /full/paths and `bash -c`, hence the regex: denies. A regex: is also
+        # matched word by word, so none can span a pipe. deny > ask > allow.
         permissions = {
+          # MCP servers bring their own rules (../mcp).
           allow = [
             "command(ls)"
             "command(stat)"
@@ -58,27 +106,12 @@ _: {
             "read_url(nix.dev)"
             "read_url(mynixos.com)"
             "read_url(wiki.nixos.org)"
-            "mcp(nixos/*)"
-            "mcp(context7/*)"
-            "mcp(grep-app/*)"
-            # obsidian: read tools only
-            "mcp(obsidian/read_note)"
-            "mcp(obsidian/read_multiple_notes)"
-            "mcp(obsidian/read_note_lines)"
-            "mcp(obsidian/list_directory)"
-            "mcp(obsidian/list_all_tags)"
-            "mcp(obsidian/get_frontmatter)"
-            "mcp(obsidian/get_note_outline)"
-            "mcp(obsidian/get_notes_info)"
-            "mcp(obsidian/get_vault_stats)"
-            "mcp(obsidian/search_notes)"
-            "mcp(obsidian/wiki_link)"
           ];
           ask = [
             "command(git push)"
-            "command(regex:(.*/)?(ba|z)?sh -c.*)"
+            "command(regex:(.*/)?(ba|z)?sh)" # any shell call, so also `curl ... | sh`
           ];
-          # Mirrors claude-code.nix's deny list. agy reads AGENTS.md, not CLAUDE.md (nixconf links one
+          # Mirrors ../claude-code's deny list. agy reads AGENTS.md, not CLAUDE.md (nixconf links one
           # to the other). Claude's **/.env, *.pem and *.key globs have no known equivalent.
           deny = [
             "read_file(${home}/.ssh)"

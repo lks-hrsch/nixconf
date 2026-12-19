@@ -13,7 +13,7 @@ in
     with config.lib.stylix.colors.withHashtag;
     let
       # Vault dirs below ${obsidianBasePath}; each gets the same nix-managed
-      # style layer. The mcpvault MCP server (mcp.nix) only uses "private".
+      # style layer. The mcpvault MCP server (coding-agents/mcp/obsidian.nix) only uses "private".
       vaultNames = [
         "private"
         "work-develappers"

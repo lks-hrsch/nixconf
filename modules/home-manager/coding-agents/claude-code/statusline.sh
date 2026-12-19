@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-# Claude Code status line: RGB gradient, dynamic emoji, cost, code velocity
+#!/usr/bin/env zsh
+# Claude Code status line (agy/statusline.sh feeds it too): RGB gradient, dynamic emoji, cost, code velocity
 
 input=$(cat)
 
@@ -18,17 +18,17 @@ RESET='\033[0m'
 rgb() { printf '\033[38;2;%d;%d;%dm' "$1" "$2" "$3"; }
 
 # ── Parse JSON fields ──
-model=$(echo "$input" | jq -r '.model.display_name // "Unknown"')
-used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
-cost=$(echo "$input" | jq -r '.cost.total_cost_usd // 0')
-lines_add=$(echo "$input" | jq -r '.cost.total_lines_added // 0')
-lines_del=$(echo "$input" | jq -r '.cost.total_lines_removed // 0')
-cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // ""')
-EFFORT=$(echo "$input" | jq -r '.effort.level // empty')
-FIVE_HR=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
-SEVEN_DAY=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
-FIVE_HR_RESET=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty | floor')
-SEVEN_DAY_RESET=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty | floor')
+model=$(printf "%s" "$input" | jq -r '.model.display_name // "Unknown"')
+used=$(printf "%s" "$input" | jq -r '.context_window.used_percentage // empty')
+cost=$(printf "%s" "$input" | jq -r '.cost.total_cost_usd // 0')
+lines_add=$(printf "%s" "$input" | jq -r '.cost.total_lines_added // empty')
+lines_del=$(printf "%s" "$input" | jq -r '.cost.total_lines_removed // empty')
+cwd=$(printf "%s" "$input" | jq -r '.workspace.current_dir // .cwd // ""')
+EFFORT=$(printf "%s" "$input" | jq -r '.effort.level // empty')
+FIVE_HR=$(printf "%s" "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
+SEVEN_DAY=$(printf "%s" "$input" | jq -r '.rate_limits.seven_day.used_percentage // empty')
+FIVE_HR_RESET=$(printf "%s" "$input" | jq -r '.rate_limits.five_hour.resets_at // empty | floor')
+SEVEN_DAY_RESET=$(printf "%s" "$input" | jq -r '.rate_limits.seven_day.resets_at // empty | floor')
 
 # Color a rate-limit percentage by how close the window is to exhaustion.
 quota_color() {
@@ -100,7 +100,8 @@ fi
 cost_part="${YELLOW}$(printf '$%.2f' "$cost")${RESET}"
 
 # ── Code velocity ──
-velocity="${GREEN}+${lines_add}${RESET} ${RED}-${lines_del}${RESET}"
+velocity=""
+[ -n "$lines_add$lines_del" ] && velocity="${GREEN}+${lines_add:-0}${RESET} ${RED}-${lines_del:-0}${RESET}"
 
 # ── Ponytail mode badge (plugin writes this flag at SessionStart) ──
 pony=""
@@ -145,7 +146,7 @@ out=""
 [ -n "$branch" ] && out="${out:+$out }${BOLD}${CYAN}🌿 (${branch})${RESET}"
 out="${out:+$out ${DIM}|${RESET} }${ctx_part}"
 out="${out} ${DIM}|${RESET} ${cost_part}"
-out="${out} ${DIM}|${RESET} ${velocity}"
+[ -n "$velocity" ] && out="${out} ${DIM}|${RESET} ${velocity}"
 out="${out} ${DIM}|${RESET} ${MAGENTA}🤖 ${model}${RESET}"
 [ -n "$EFFORT" ] && out="${out} ${PEACH}⚡ ${EFFORT}${RESET}"
 

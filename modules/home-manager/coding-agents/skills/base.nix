@@ -1,4 +1,4 @@
-# Declarative agent skills for Claude Code.
+# Declarative agent skills, shared by Claude Code and agy (../base.nix).
 #
 # Each skill pins a GitHub source; the fetched store path is handed to the native
 # home-manager option programs.claude-code.skills, which symlinks it into ~/.claude/skills/<name>.
@@ -8,13 +8,8 @@
 #   2. Add an entry below with the returned rev + hash and the subdir holding SKILL.md.
 #   3. Rebuild.
 _: {
-  flake.modules.homeManager.skills =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+  flake.modules.homeManager.coding-agents =
+    { lib, pkgs, ... }:
     let
       # mattpocock/skills is pinned once;
       mattpocockSkills = {
@@ -58,7 +53,7 @@ _: {
           "writing-for-agents"
         ]
         // {
-          # companion skills to the MCP servers in mcp.nix
+          # companion skills to the MCP servers in ../mcp
           context7-mcp = {
             owner = "upstash";
             repo = "context7";
@@ -90,58 +85,10 @@ _: {
           }
         }/${s.subdir}"
       ) skills;
-
-      # graphify ships one SKILL.md per agent plus per-agent references/, so postFetch keeps the Claude
-      # pair in the layout `graphify install` writes (minus its .graphify_version stamp). Bump the
-      # version with its hash: it also pins the CLI and the hooks below.
-      graphifyVersion = "0.9.130";
-      graphify = pkgs.fetchFromGitHub {
-        name = "graphify-skills-${graphifyVersion}";
-        owner = "Graphify-Labs";
-        repo = "graphify";
-        rev = "v${graphifyVersion}";
-        hash = "sha256-rxs/alTYou4xeUO/rR4MPqgG31MTP+Y2Vn5zcoChsgM=";
-        postFetch = ''
-          tmp=$(mktemp -d)
-          mv $out/graphify/skills/claude/references $tmp/references
-          mv $out/graphify/skill.md $tmp/SKILL.md
-          rm -rf $out
-          mv $tmp $out
-        '';
-      };
-      # The uv tool below installs the CLI here; hooks need an absolute path, as `graphify install` writes.
-      graphifyBin = "${config.home.homeDirectory}/.local/bin/graphify";
-      graphifyHook = matcher: verb: {
-        inherit matcher;
-        hooks = [
-          {
-            type = "command";
-            command = "${graphifyBin} hook-guard ${verb}";
-            timeout = 10;
-          }
-        ];
-      };
     in
     {
-      programs = {
-        claude-code.skills = skillPaths // {
-          graphify = "${graphify}";
-          reflect = ./reflect;
-        };
-
-        # The hooks of graphify's Claude plugin (hooks/hooks.json), on the uv-installed CLI instead of
-        # uvx. They nudge toward `graphify query` when the repo has a graph-out/graph.json, never block
-        # (GRAPHIFY_HOOK_STRICT unset), and fail open; compact resets the per-session nudge budget.
-        claude-code.settings.hooks = {
-          PreToolUse = [
-            (graphifyHook "Bash|Grep" "search")
-            (graphifyHook "Read|Glob" "read")
-          ];
-          SessionStart = [ (graphifyHook "compact" "compact") ];
-        };
-
-        # graphify CLI the skill drives: PyPI package `graphifyy`, command `graphify`.
-        uv.tool.packages = [ "graphifyy==${graphifyVersion}" ];
+      programs.claude-code.skills = skillPaths // {
+        reflect = ./reflect;
       };
     };
 }
