@@ -80,6 +80,11 @@ _: {
         permissions = {
           # MCP servers bring their own rules (../mcp).
           allow = [
+            # agy's sandbox mounts only FHS paths and what read_file rules allow. Without these it can't
+            # start (agy itself is in the store), find bash, or run nix.
+            "read_file(/nix/store)"
+            "read_file(/run/current-system)"
+            "read_file(/nix/var/nix)"
             "command(ls)"
             "command(stat)"
             "command(wc)"
