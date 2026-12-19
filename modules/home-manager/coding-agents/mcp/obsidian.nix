@@ -19,6 +19,14 @@ in
           description = "Secure access to local Obsidian vault for notes management";
         };
 
+        # The vault's own CLAUDE.md and AGENTS.md hold the details, but load only for sessions started inside it.
+        agent-rules.obsidian = ''
+          # Notes: Obsidian
+          - The `obsidian` MCP server is the user's private vault: notes on their machines and homelab, software, studies, languages, travel, home projects and more. Search it when the answer depends on what the user owns, planned, decided or learned, and cite notes as `[[Note]]`. `_inbox/claude/index.md` is the catalog.
+          - The user files notes themselves. Write proposals to your own folder, the only writable place: `_inbox/claude/` for Claude Code, `_inbox/opencode/` for every other agent. Read the vault's `CLAUDE.md` before the first write.
+          - Notes are private: web searches and other outside requests use your own general wording, without note content.
+        '';
+
         # Named read tools only: a new mcpvault write tool must not be auto-allowed.
         claude-code.settings.permissions.allow = [
           "mcp__plugin_hm_obsidian__read_*"
@@ -39,6 +47,13 @@ in
           "mcp(obsidian/get_vault_stats)"
           "mcp(obsidian/search_notes)"
           "mcp(obsidian/wiki_link)"
+        ];
+        opencode-read-tools.obsidian = [
+          "read_*"
+          "list_*"
+          "get_*"
+          "search_notes"
+          "wiki_link"
         ];
       };
     };

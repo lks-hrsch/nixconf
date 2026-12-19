@@ -58,20 +58,29 @@ _: {
       };
     in
     {
-      programs.claude-code.settings.hooks = {
-        PreToolUse = [
-          (hook "Bash|Grep" "search")
-          (hook "Read|Glob" "read")
-        ];
-        SessionStart = [ (hook "compact" "compact") ];
-      };
+      programs = {
+        claude-code.settings.hooks = {
+          PreToolUse = [
+            (hook "Bash|Grep" "search")
+            (hook "Read|Glob" "read")
+          ];
+          SessionStart = [ (hook "compact" "compact") ];
+        };
 
-      programs.antigravity-cli.hooks.graphify.PreInvocation = [
-        {
-          type = "command";
-          command = lib.getExe agyHook;
-          timeout = 10;
-        }
-      ];
+        antigravity-cli.hooks.graphify.PreInvocation = [
+          {
+            type = "command";
+            command = lib.getExe agyHook;
+            timeout = 10;
+          }
+        ];
+
+        opencode.settings.plugins = [
+          {
+            package = "${./opencode/graphify}";
+            options.command = graphify;
+          }
+        ];
+      };
     };
 }

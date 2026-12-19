@@ -81,6 +81,12 @@ _: {
               python = "${python}/bin/python"; # without credentials, for build-time checks
             };
 
+          agent-rules.mnemosyne = ''
+            # Memory: Mnemosyne
+            - The `mnemosyne` MCP server holds what every agent did in every project. The start of a session shows only this project's newest entries, so call `mnemosyne_recall` before asking the user about, or working out again, an earlier decision, a past bug, or work in another repo. Put the project's name in the query, since results come from all projects.
+            - Sessions are recorded automatically. Call `mnemosyne_remember` when the user asks you to remember something, with `veracity: "stated"`, so the other agents know it too. It stores text as given: replace secrets with a pointer to where they are kept.
+          '';
+
           mcp.servers.mnemosyne = {
             type = "stdio";
             command = "${config.programs.mnemosyne.runner}";
@@ -93,6 +99,7 @@ _: {
 
           claude-code.settings.permissions.allow = map (t: "mcp__plugin_hm_mnemosyne__${t}") readTools;
           antigravity-cli.permissions.allow = map (t: "mcp(mnemosyne/${t})") readTools;
+          opencode-read-tools.mnemosyne = readTools;
         };
       };
     };

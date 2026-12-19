@@ -10,7 +10,7 @@ _: {
     let
       inherit (config.programs.mnemosyne) runner;
       script = pkgs.runCommand "mnemosyne-hook.py" { } ''
-        ${runner.python} ${./mnemosyne.py} selftest
+        ${runner.python} ${./mnemosyne.test.py} ${./mnemosyne.py}
         cp ${./mnemosyne.py} $out
       '';
       hook = agent: event: {
@@ -20,19 +20,32 @@ _: {
       };
     in
     {
-      programs.claude-code.settings.hooks = {
-        SessionStart = [
+      programs = {
+        claude-code.settings.hooks = {
+          SessionStart = [
+            {
+              matcher = "startup|clear|compact";
+              hooks = [ (hook "claude" "start") ];
+            }
+          ];
+          Stop = [ { hooks = [ (hook "claude" "stop") ]; } ];
+        };
+
+        antigravity-cli.hooks.mnemosyne = {
+          SessionStart = [ (hook "agy" "start") ];
+          Stop = [ (hook "agy" "stop") ];
+        };
+
+        opencode.settings.plugins = [
           {
-            matcher = "startup|clear|compact";
-            hooks = [ (hook "claude" "start") ];
+            package = "${./opencode/mnemosyne}";
+            options.command = [
+              "${runner}"
+              "python"
+              "${script}"
+            ];
           }
         ];
-        Stop = [ { hooks = [ (hook "claude" "stop") ]; } ];
-      };
-
-      programs.antigravity-cli.hooks.mnemosyne = {
-        SessionStart = [ (hook "agy" "start") ];
-        Stop = [ (hook "agy" "stop") ];
       };
     };
 }

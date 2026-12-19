@@ -1,7 +1,7 @@
 # https://github.com/pbakaus/impeccable
 _: {
   flake.modules.homeManager.coding-agents =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     let
       impeccable = pkgs.fetchFromGitHub {
         owner = "pbakaus";
@@ -36,6 +36,14 @@ _: {
         grep -q '^export DO_NOT_TRACK=1$' $scripts/impeccable
       '';
 
+      # agy and opencode do not expand CLAUDE_SKILL_DIR, and the skill's own paths assume a project-local install.
+      absoluteScripts = dir: ''
+        find $(dirname $scripts) -name '*.md' -type f -exec sed -i \
+          -e "s|${lib.escapeRegex dir}/skills/impeccable/scripts|$scripts|g" \
+          -e "s|<skill-base-dir>/scripts|$scripts|g" \
+          {} +
+      '';
+
       impeccable-claude = pkgs.runCommand "impeccable-claude-plugin" { } ''
         cp -r ${impeccable}/plugin $out
         chmod -R u+w $out
@@ -58,11 +66,15 @@ _: {
         chmod -R u+w $out/skills/impeccable
         scripts=$out/skills/impeccable/scripts
         ${installEngine}
-        # agy does not expand CLAUDE_SKILL_DIR, and .agent/skills/... assumes a project-local install.
-        find $out/skills/impeccable -name '*.md' -type f -exec sed -i \
-          -e "s|\.agent/skills/impeccable/scripts|$scripts|g" \
-          -e "s|<skill-base-dir>/scripts|$scripts|g" \
-          {} +
+        ${absoluteScripts ".agent"}
+      '';
+
+      impeccable-opencode = pkgs.runCommand "impeccable-opencode-skill" { } ''
+        cp -r ${impeccable}/.opencode/skills/impeccable $out
+        chmod -R u+w $out
+        scripts=$out/scripts
+        ${installEngine}
+        ${absoluteScripts ".opencode"}
       '';
     in
     {
@@ -72,6 +84,7 @@ _: {
           plugins.impeccable = impeccable-claude;
         };
         antigravity-cli.plugins.impeccable = impeccable-agy;
+        opencode.skills.impeccable = "${impeccable-opencode}";
       };
     };
 }

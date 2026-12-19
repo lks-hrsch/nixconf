@@ -51,6 +51,7 @@ _: {
           plugins.superpowers = superpowers;
         };
         antigravity-cli.plugins.superpowers = superpowers-agy;
+        opencode.settings.plugins = [ "${superpowers}" ];
       };
     };
 }

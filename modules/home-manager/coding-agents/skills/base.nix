@@ -54,13 +54,6 @@ _: {
         ]
         // {
           # companion skills to the MCP servers in ../mcp
-          context7-mcp = {
-            owner = "upstash";
-            repo = "context7";
-            rev = "a79b264e08bf441ee8f4ef65a27b93783b92d45d"; # ctx7@0.13.1
-            hash = "sha256-73TS4SEp6iQjCeUns0llqgk0Wa+amZI56pxooCFZ9KQ=";
-            subdir = "skills/context7-mcp";
-          };
           obsidian = {
             owner = "bitbonsai";
             repo = "mcpvault";

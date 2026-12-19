@@ -14,7 +14,9 @@ _: {
       ponytail-claude = pkgs.runCommand "ponytail-claude-plugin" { nativeBuildInputs = [ pkgs.jq ]; } ''
         cp -r ${ponytail} $out
         chmod -R u+w $out
-        ${lib.concatMapStringsSep "\n" (s: "rm -r $out/skills/${s}") trimmedSkills}
+        ${lib.concatMapStringsSep "\n" (
+          s: "rm -r $out/skills/${s} $out/.opencode/command/${s}.md"
+        ) trimmedSkills}
         jq '.hooks -= ["./hooks/claude-band.json"]' ${ponytail}/.claude-plugin/plugin.json > $out/.claude-plugin/plugin.json
         rm -r $out/.openclaw # OpenClaw copy of skills/, unused by Claude Code
       '';
@@ -37,6 +39,7 @@ _: {
           plugins.ponytail = ponytail-claude;
         };
         antigravity-cli.plugins.ponytail = ponytail-agy;
+        opencode.settings.plugins = [ "${ponytail-claude}" ]; # the repo holds every agent's adapter
       };
     };
 }

@@ -1,9 +1,8 @@
-"""claude-mem style automatic memory on top of Mnemosyne, for Claude Code and Antigravity (agy).
+"""claude-mem style automatic memory on top of Mnemosyne, for Claude Code, Antigravity (agy) and opencode.
 
-  mnemosyne.py <claude|agy> start      print the project's recent memories as session context
-  mnemosyne.py <claude|agy> stop       distil the new part of the transcript, in the background
+  mnemosyne.py <claude|agy|opencode> start      print the project's recent memories as session context
+  mnemosyne.py <claude|agy|opencode> stop       distil the new part of the transcript, in the background
   mnemosyne.py import-claude-mem <claude-mem.db> <project>    idempotent one-way copy
-  mnemosyne.py selftest
 
 Run it through programs.mnemosyne.runner: by default Mnemosyne deletes memories older than 7 days.
 Hooks read their JSON on stdin and always exit 0: memory must never block a session.
@@ -121,28 +120,60 @@ def render_agy(row):
     return f"RESULT: {clip(content, 1500)}" if kind == "GENERIC" and content else ""
 
 
-RENDER = {"claude": render_claude, "agy": render_agy}
+def render_opencode(row):
+    if row.get("type") == "user":
+        return f"USER: {clip(row['text'], 6000)}"
+    out = []
+    for part in row["content"]:
+        if part.get("type") == "text":
+            out.append(f"ASSISTANT: {clip(part['text'], 6000)}")
+        elif part.get("type") == "tool":
+            state = part["state"]
+            out.append(f"TOOL {part.get('name')}: {clip(state.get('input'), 1200)}")
+            body = "\n".join(p["text"] for p in state.get("content") or [] if p.get("type") == "text")
+            out.append(f"RESULT: {clip(body or (state.get('error') or {}).get('message') or '', 1500)}")
+    return "\n".join(out)
 
 
-def chunks(path, offset, render):
-    """Yield (end offset, text) for the complete lines after offset."""
-    buf, size = [], 0
+RENDER = {"claude": render_claude, "agy": render_agy, "opencode": render_opencode}
+
+
+def read_lines(path, offset):
+    """(end offset, raw row) for the complete lines of a transcript file after offset."""
     with open(path, "rb") as f:
         f.seek(offset)
         for line in f:
             if not line.endswith(b"\n"):
                 break
             offset += len(line)
-            try:
-                text = render(json.loads(line))
-            except (ValueError, AttributeError, KeyError, TypeError):
-                continue
-            if text:
-                buf.append(text)
-                size += len(text)
-            if size >= CHUNK_CHARS:
-                yield offset, "\n\n".join(buf)
-                buf, size = [], 0
+            yield offset, line
+
+
+def read_messages(messages, last):
+    """The same for opencode, which hands over its messages: the offset is the id of the last one read.
+
+    Ids grow with time, so a stale snapshot or a compaction skips what was read.
+    shortcut: their 48-bit time part wraps every ~2.2 years, a session spanning that is read again once.
+    """
+    for m in messages:
+        if m["id"] > last:
+            yield m["id"], json.dumps(m)
+
+
+def chunks(rows, render):
+    """Yield (end offset, text) for the rows."""
+    buf, size = [], 0
+    for offset, row in rows:
+        try:
+            text = render(json.loads(row))
+        except (ValueError, AttributeError, KeyError, TypeError):
+            continue
+        if text:
+            buf.append(text)
+            size += len(text)
+        if size >= CHUNK_CHARS:
+            yield offset, "\n\n".join(buf)
+            buf, size = [], 0
     if buf:
         yield offset, "\n\n".join(buf)
 
@@ -184,7 +215,8 @@ def normalise(harness, raw):
     if not session or not cwd or Path(cwd).is_relative_to(Path.home() / ".claude-mem"):
         return None
     session = re.sub(r"[^\w-]", "_", session)
-    return {"harness": harness, "session": session, "cwd": cwd, "path": os.path.expanduser(path or "")}
+    return {"harness": harness, "session": session, "cwd": cwd, "path": os.path.expanduser(path or ""),
+            "messages": raw.get("messages") if harness == "opencode" else None}
 
 
 def open_memory(session, project, author=None):
@@ -235,6 +267,8 @@ def start_output(harness, text):
         return {}
     if harness == "agy":
         return {"injectSteps": [{"systemMessage": {"systemMessage": text}}]}
+    if harness == "opencode":
+        return {"context": text}
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}
 
 
@@ -287,10 +321,11 @@ def store(memory, project, state, reply, save=lambda: None):
 
 
 def capture(event):
-    time.sleep(1)  # let the tool finish writing the last transcript lines
-    path = Path(event["path"])
-    if not path.is_file():
-        return
+    messages, path = event["messages"], Path(event["path"])
+    if messages is None:
+        time.sleep(1)  # let the tool finish writing the last transcript lines
+        if not path.is_file():
+            return
     STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
     state_file = STATE / f"{event['session']}.json"
     with open(STATE / f"{event['session']}.lock", "w") as lock:
@@ -298,7 +333,7 @@ def capture(event):
         if state_file.exists():
             state = json.loads(state_file.read_text())
         else:
-            first = max(0, path.stat().st_size - FIRST_READ_BYTES)
+            first = max(0, path.stat().st_size - FIRST_READ_BYTES) if messages is None else ""
             state = {"offset": first, "summary_id": None, "summary": "", "titles": [], "bad_replies": 0}
 
         def save():
@@ -310,7 +345,8 @@ def capture(event):
         # Both are read at import.
         os.environ.update(MNEMOSYNE_LLM_TIMEOUT="180", MNEMOSYNE_LLM_MAX_TOKENS="16000")
         memory = None
-        for end, text in chunks(path, state["offset"], RENDER[event["harness"]]):
+        rows = read_lines(path, state["offset"]) if messages is None else read_messages(messages, state["offset"])
+        for end, text in chunks(rows, RENDER[event["harness"]]):
             if memory is None:  # nothing new is common, and loading Mnemosyne is slow
                 from mnemosyne.core import local_llm
 
@@ -403,93 +439,10 @@ def import_claude_mem(db, project):
         print(f"{n + len(batch)}/{len(todo)}", flush=True)
 
 
-def selftest():
-    import tempfile
-
-    for secret in ("sk-ant-api03-" + "a1B2" * 8, "ghp_" + "x" * 30, "password = hunter2secret", "https://u:hunter2@h/x",
-                   "Authorization: Basic aHVudGVyMjpodW50ZXIy", "PrivateKey = hunter2secret=", "preshared_key: /hunter2+secret",
-                   "DB_PASS=hunter2", "secret_key_base: hunter2hunter2", "passphrase = 'my hunter2 phrase'",
-                   "curl -u me:hunter2 https://h", json.dumps({"command": 'export PASSWORD="hunter2 secret"'}),
-                   "-----BEGIN PGP PRIVATE KEY BLOCK-----\nhunter2",
-                   "-----BEGIN OPENSSH PRIVATE KEY-----\nhunter2", "<private>hunter2</private>"):
-        out = redact(f"before {secret}")
-        assert "hunter2" not in out and "a1B2a1B2" not in out and "aHVudGVy" not in out and "xxxxx" not in out, out
-    for text in ("token: ${secretPath} and max_tokens 4096", "PASSWORD=$(cat x) TOKEN=$TOKEN", "password: null",
-                 "1Password: Environments", "journalctl -u sshd.service"):
-        assert redact(text) == text, redact(text)
-
-    claude = [
-        {"type": "user", "message": {"content": "fix it<system-reminder>noise</system-reminder>"}},
-        {"type": "attachment"}, {"type": "user", "isMeta": True, "message": {"content": "meta"}},
-        {"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": "hm"},
-                                                      {"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}},
-        {"type": "user", "message": {"content": [{"type": "tool_result", "content": [{"type": "text", "text": "a.nix"}]}]}},
-    ]
-    agy = [
-        {"type": "USER_INPUT", "content": "<USER_REQUEST>\nfix it\n</USER_REQUEST>\n<ADDITIONAL_METADATA>noise"},
-        {"type": "PLANNER_RESPONSE", "tool_calls": [{"name": "Bash", "args": {"command": "ls"}}]},
-        {"type": "GENERIC", "content": "a.nix"},
-    ]
-    want = 'USER: fix it\n\nTOOL Bash: {"command": "ls"}\n\nRESULT: a.nix'
-    for harness, rows in (("claude", claude), ("agy", agy)):
-        with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:
-            f.write("not json\n" + "".join(json.dumps(r) + "\n" for r in rows))
-            f.flush()
-            size = os.path.getsize(f.name)
-            f.write('{"type": "half-written')
-            f.flush()
-            assert list(chunks(f.name, 0, RENDER[harness])) == [(size, want)], harness
-            assert list(chunks(f.name, size, RENDER[harness])) == []
-
-    assert parse_reply('```json\n{"observations": []}\n```') == {"observations": []}
-    assert parse_reply('{"observations": null} Note: {x}') == {"observations": None}
-    home = str(Path.home())
-    assert normalise("claude", {"session_id": "a/../b", "cwd": "/x"})["session"] == "a____b"
-    assert normalise("claude", {"session_id": "a", "cwd": f"{home}/.claude-mem/observer-sessions"}) is None
-    assert normalise("agy", {"conversationId": "a", "rootConversationId": "b", "cwd": "/x"}) is None
-    selftest_store()
-    print("ok")
-
-
-def selftest_store():
-    """Runs the Mnemosyne internals used here, so a version bump that breaks them fails the build."""
-    global DATA
-    import tempfile
-
-    with tempfile.TemporaryDirectory() as tmp:
-        DATA = Path(tmp)
-        os.environ.update(MNEMOSYNE_DATA_DIR=tmp, MNEMOSYNE_NO_EMBEDDINGS="true")
-        from mnemosyne.core import local_llm
-
-        assert callable(local_llm._call_remote_llm) and callable(local_llm.last_llm_failure)
-        memory = open_memory("s", "p", "claude")
-        state = {"summary_id": None, "summary": "", "titles": []}
-        store(memory, "p", state, {"observations": [{"type": "decision", "title": "Use zsh"}], "summary": {"request": "one"}})
-        first = state["summary_id"]
-        # Wrong field types from the model must neither raise (the chunk would be retried forever) nor be garbled.
-        odd = {"type": ["x"], "title": "Odd", "narrative": ["n"], "facts": "one fact", "files": "base.nix"}
-        saves = []
-        store(memory, "p", state, {"observations": [odd]}, lambda: saves.append(state["titles"][-1]))
-        row = memory.conn.execute("SELECT content FROM working_memory WHERE content LIKE '%Odd%'").fetchone()[0]
-        assert "- one fact" in row and "Files: base.nix" in row and saves == ["Odd"], row
-        store(memory, "p", state, {"observations": None, "summary": {"request": "two"}})
-        assert first and state["summary_id"] == first
-        assert memory.beam.remember_batch([{"content": "x", "source": "t", "importance": 0.5, "metadata": {}}], veracity="imported")
-        memory.conn.execute("UPDATE working_memory SET content = '' , scope = 'global' WHERE content = 'x'")
-        memory.conn.commit()
-        text = context("p")
-        assert "[decision] Use zsh" in text and "Request: two" in text and "Request: one" not in text, text
-
-        # A write the filter vetoes returns None and must not lose the summary row.
-        memory.update = memory.remember = lambda *a, **k: None
-        store(memory, "p", state, {"summary": {"request": "three"}})
-        assert state["summary_id"] == first
-
-
 if __name__ == "__main__":
     os.umask(0o077)
     match sys.argv[1:]:
-        case [("claude" | "agy") as harness, ("start" | "stop") as name]:
+        case [("claude" | "agy" | "opencode") as harness, ("start" | "stop") as name]:
             hook(harness, name)
         case ["capture"]:
             try:
@@ -498,7 +451,5 @@ if __name__ == "__main__":
                 log(traceback.format_exc())
         case ["import-claude-mem", db, project]:
             import_claude_mem(db, project)
-        case ["selftest"]:
-            selftest()
         case _:
             sys.exit(__doc__)
