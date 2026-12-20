@@ -7,10 +7,6 @@ _: {
       ...
     }:
     let
-      statusline = {
-        text = builtins.readFile ./statusline.sh;
-        executable = true;
-      };
       # anthropics/claude-plugins-official, pinned to latest main as of 2026-12-18
       official = pkgs.fetchFromGitHub {
         owner = "anthropics";
@@ -98,20 +94,12 @@ _: {
         rev = "8c3f87845dc251bdf637d2724f031505796e8b07";
         hash = "sha256-Wv1Y7J0lq3Q3BEET7LpHzZbbDlTLzjMVx6aErOtz65Y=";
       };
-      # antigravity stays out of ~/.claude-work: its delegation nudge would send work code to the personal Gemini login.
-      pluginSkillNames =
-        lib.attrNames (removeAttrs config.programs.claude-code.plugins [ "antigravity" ])
-        ++ [
-          "claude-code-home-manager"
-        ];
     in
     {
-      # Decrypted at activation, read at runtime by the aliases below — keeps secrets out of the Nix store.
+      # Decrypted at activation, read at runtime by the alias below — keeps secrets out of the Nix store.
       sops.secrets = {
         "claude-code/provider/collana/base-url" = { };
         "claude-code/provider/collana/auth-token" = { };
-        "claude-code/provider/develappers/base-url" = { };
-        "claude-code/provider/develappers/auth-token" = { };
         "claude-mem/env" = { };
       };
 
@@ -157,42 +145,16 @@ _: {
           );
 
         file = {
-          ".claude/statusline-command.sh" = statusline;
+          ".claude/statusline-command.sh" = {
+            text = builtins.readFile ./statusline.sh;
+            executable = true;
+          };
 
           # claude-mem gateway credentials, symlinked out of the Nix store
           ".claude-mem/.env".source =
             config.lib.file.mkOutOfStoreSymlink
               config.sops.secrets."claude-mem/env".path;
-
-          # ~/.claude-work: CLAUDE_CONFIG_DIR for claude-work/-collana/-develappers — mirrors the
-          # base setup so those sessions get the same settings, statusline and skills.
-          ".claude-work/statusline-command.sh" = statusline;
-          # Since 2.1.347 a set CLAUDE_CONFIG_DIR stops loading ~/.claude/CLAUDE.md, so import it.
-          ".claude-work/CLAUDE.md".text = "@~/.claude/CLAUDE.md\n";
-          # Same settings, but work runs Sonnet.
-          ".claude-work/settings.json".source =
-            pkgs.runCommand "claude-work-settings.json" { nativeBuildInputs = [ pkgs.jq ]; }
-              ''
-                jq '.model = "sonnet" | del(.extraKnownMarketplaces["antigravity-for-claude-code"])' \
-                  ${config.home.file."${config.programs.claude-code.configDir}/settings.json".source} > $out
-              '';
         }
-        // lib.mapAttrs' (
-          name: src:
-          lib.nameValuePair ".claude-work/skills/${name}" {
-            source = src;
-            recursive = true;
-          }
-        ) config.programs.claude-code.skills
-        // lib.mapAttrs' (
-          name: content:
-          lib.nameValuePair ".claude-work/rules/${name}.md" (
-            if lib.hm.strings.isPathLike content then { source = content; } else { text = content; }
-          )
-        ) config.programs.claude-code.rules
-        # HM links every plugin, and the plugin carrying the generated MCP/LSP servers, into
-        # <configDir>/skills/<name>. Mirror those whole-directory links (recursive drops agents/commands).
-        # Names come from the options: filtering config.home.file by prefix recurses infinitely.
         # HM wraps each plugin in a directory of top-level symlinks; Claude Code then skips any
         # manifest-declared hook/skill path whose realpath leaves that wrapper ("Path escapes plugin
         # directory"). Every plugin here ships its own plugin.json, so link the source itself.
@@ -201,13 +163,7 @@ _: {
           lib.nameValuePair "${config.programs.claude-code.configDir}/skills/${name}" {
             source = lib.mkForce src;
           }
-        ) config.programs.claude-code.plugins
-        // lib.genAttrs' pluginSkillNames (
-          name:
-          lib.nameValuePair ".claude-work/skills/${name}" {
-            inherit (config.home.file."${config.programs.claude-code.configDir}/skills/${name}") source;
-          }
-        );
+        ) config.programs.claude-code.plugins;
       };
 
       programs = {
@@ -320,7 +276,11 @@ _: {
               CLAUDE_MEM_AUTO_UPDATE = "false"; # v15.14.0 auto-update rewrites ~/.claude/plugins behind the Nix pin.
               CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"; # Named subagents now launch as teammates.
               DISABLE_AUTOUPDATER = "1";
-              CLAUDE_PLUGIN_OPTION_DEFAULT_TIER = "pro"; # antigravity plugin: agy-delegate uses Neon High (with fallbacks), not agy's own setting
+              CLAUDE_PLUGIN_OPTION_DEFAULT_TIER = "pro"; # antigravity plugin: agy-delegate uses Neon High, not agy's own setting
+              # The plugin still has the old "Gemini 4 …" labels, which agy rejects. Remove once it follows the rename.
+              CLAUDE_PLUGIN_OPTION_TIER_PRO = "Gemini Neon (High)";
+              CLAUDE_PLUGIN_OPTION_TIER_FLASH = "Gemini Hydrogen (High)";
+              CLAUDE_PLUGIN_OPTION_TIER_FLASH_LO = "Gemini Hydrogen (Low)";
             };
 
             permissions = {
@@ -488,10 +448,7 @@ _: {
           in
           {
             claude = "claude --rc";
-            claude-work = "CLAUDE_CONFIG_DIR=\"$HOME/.claude-work\" claude --rc";
             claude-collana-private = "DISABLE_INTERLEAVED_THINKING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 ANTHROPIC_BASE_URL=\"$(cat ${secretPath "collana/base-url"})\" ANTHROPIC_AUTH_TOKEN=\"$(cat ${secretPath "collana/auth-token"})\" ANTHROPIC_MODEL=coding ANTHROPIC_DEFAULT_HAIKU_MODEL=coding ANTHROPIC_DEFAULT_SONNET_MODEL=coding ANTHROPIC_DEFAULT_OPUS_MODEL=general claude --teammate-mode in-process";
-            claude-collana = "CLAUDE_CONFIG_DIR=\"$HOME/.claude-work\" DISABLE_INTERLEAVED_THINKING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 ANTHROPIC_BASE_URL=\"$(cat ${secretPath "collana/base-url"})\" ANTHROPIC_AUTH_TOKEN=\"$(cat ${secretPath "collana/auth-token"})\" ANTHROPIC_MODEL=coding ANTHROPIC_DEFAULT_HAIKU_MODEL=coding ANTHROPIC_DEFAULT_SONNET_MODEL=coding ANTHROPIC_DEFAULT_OPUS_MODEL=general claude --teammate-mode in-process";
-            claude-develappers = "CLAUDE_CONFIG_DIR=\"$HOME/.claude-work\" DISABLE_INTERLEAVED_THINKING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 ANTHROPIC_BASE_URL=\"$(cat ${secretPath "develappers/base-url"})\" ANTHROPIC_AUTH_TOKEN=\"$(cat ${secretPath "develappers/auth-token"})\" ANTHROPIC_MODEL=develappers-coding ANTHROPIC_DEFAULT_HAIKU_MODEL=gemma-4-fast ANTHROPIC_DEFAULT_SONNET_MODEL=develappers-coding-low-think ANTHROPIC_DEFAULT_OPUS_MODEL=develappers-coding claude --teammate-mode in-process";
           };
       };
     };

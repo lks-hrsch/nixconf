@@ -6,6 +6,8 @@
       imports = with config.flake.modules.homeManager; [
         jetbrains
       ];
+
+      programs.coding-agents.work.enable = true;
     };
 
   flake.modules.homeManager.base =

@@ -15,11 +15,6 @@ _: {
         baseURL = "{file:${config.sops.secrets."${prefix}/url".path}}";
         apiKey = "{file:${config.sops.secrets."${prefix}/token".path}}";
       };
-      workClaude = modelID: {
-        inherit modelID;
-        name = "Claude ${modelID} (work)";
-        settings.configDir = "~/.claude-work";
-      };
       # For each MCP server in opencode-read-tools: `ask` for all its tools, then `allow` for the read ones.
       # ask/allow take the tool's action and resource, like `rule "ask"`.
       mcpRules =
@@ -114,10 +109,6 @@ _: {
             # own login, "Google AI Ultra plan" is Google's sign-in for other apps. Never reuse agy's login: Google
             # suspends accounts for that.
             providers = {
-              claude-agent.models = {
-                work-opus = workClaude "opus";
-                work-sonnet = workClaude "sonnet";
-              };
               # Both read their model list from the proxy.
               litellm.settings = gateway "opencode/provider/litellm"; # own key, limited to models with tool use
               collana = {

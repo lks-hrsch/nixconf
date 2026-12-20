@@ -5,7 +5,7 @@
 #   hooks/<name>.nix     one hook, wired into every agent that supports it
 #   plugins/<name>.nix   one cross-agent plugin, wired into every agent
 #   skills/              skills shared by all agents
-#   claude-code/, agy/, opencode/   what only concerns that agent
+#   claude-code/, agy/, opencode/   what only concerns that agent; its work.nix needs programs.coding-agents.work.enable
 _: {
   flake.modules.homeManager.coding-agents =
     { config, lib, ... }:
@@ -14,9 +14,12 @@ _: {
       allRules = lib.concatStringsSep "\n" (lib.attrValues agent-rules);
     in
     {
-      options.programs.agent-rules = lib.mkOption {
-        type = lib.types.attrsOf lib.types.lines;
-        description = "Instructions every agent loads in every session, by topic. Each topic starts with its own heading.";
+      options.programs = {
+        agent-rules = lib.mkOption {
+          type = lib.types.attrsOf lib.types.lines;
+          description = "Instructions every agent loads in every session, by topic. Each topic starts with its own heading.";
+        };
+        coding-agents.work.enable = lib.mkEnableOption "the work setup of each coding agent (its work.nix)";
       };
 
       config.programs = {

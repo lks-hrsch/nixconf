@@ -57,7 +57,7 @@ _: {
 
         settings = {
           # The /model label, not the id (gemini-4-neon-high).
-          model = "Gemini 4 Neon (High)";
+          model = "Gemini Neon (High)";
           # Lists replace saved ones on activation, so folders trusted in agy are reset: list them here.
           trustedWorkspaces = [
             "${home}/Documents/repos.nosync/github.com.nosync/lkshrsch"
