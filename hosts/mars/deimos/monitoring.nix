@@ -277,17 +277,17 @@ _: {
 
       sops.secrets = {
         "monitoring/loki_basic_auth_user" = monitoringSecret {
-          sopsFile = ../../../secrets/secrets-mars-deimos.yaml;
+          sopsFile = ../../../secrets/secrets-nixos.yaml;
           key = "monitoring/loki/basic_auth_user";
           restartUnits = [ "alloy.service" ];
         };
         "monitoring/loki_basic_auth_pass" = monitoringSecret {
-          sopsFile = ../../../secrets/secrets-mars-deimos.yaml;
+          sopsFile = ../../../secrets/secrets-nixos.yaml;
           key = "monitoring/loki/basic_auth_password";
           restartUnits = [ "alloy.service" ];
         };
         "monitoring/loki_basic_auth_htpasswd" = monitoringSecret {
-          sopsFile = ../../../secrets/secrets-mars-deimos.yaml;
+          sopsFile = ../../../secrets/secrets-nixos.yaml;
           key = "monitoring/loki/basic_auth_htpasswd";
           restartUnits = [ "traefik.service" ];
         };

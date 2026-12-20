@@ -21,7 +21,7 @@ _: {
       monitoringSecret =
         extra:
         {
-          sopsFile = ../../secrets/secrets-mars-deimos.yaml;
+          sopsFile = ../../secrets/secrets-nixos.yaml;
           owner = "apps";
           group = "apps";
           mode = "0400";

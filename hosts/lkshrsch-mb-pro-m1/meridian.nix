@@ -59,7 +59,7 @@
     in
     {
       sops.secrets."meridian/api-key" = {
-        sopsFile = ../../secrets/secrets.yaml;
+        sopsFile = ../../secrets/secrets-meridian.yaml;
         key = "meridian/api-key";
         owner = "lkshrsch";
         mode = "0400";
@@ -67,7 +67,7 @@
 
       # claude setup-token; rotates annually — update sops and rebuild.
       sops.secrets."meridian/oauth-token" = {
-        sopsFile = ../../secrets/secrets.yaml;
+        sopsFile = ../../secrets/secrets-meridian.yaml;
         key = "meridian/oauth-token";
         owner = "lkshrsch";
         mode = "0400";

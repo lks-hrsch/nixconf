@@ -89,7 +89,10 @@ in
 
       config = lib.mkMerge [
         (lib.mkIf smb.enable {
-          sops.secrets."smb-credentials-mars".owner = username;
+          sops.secrets."smb-credentials-mars" = {
+            sopsFile = ../../secrets/secrets-desktops.yaml;
+            owner = username;
+          };
 
           # samba: gvfs share browsing in Nautilus.
           environment.systemPackages = [

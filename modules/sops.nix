@@ -19,8 +19,8 @@ _: {
               defaultSopsFile = ../secrets/secrets.yaml;
               defaultSopsFormat = "yaml";
 
-              secrets."ssh-public-key" = { };
-              secrets."ssh-public-key-mars" = { };
+              secrets."ssh-public-key".sopsFile = ../secrets/secrets-common.yaml;
+              secrets."ssh-public-key-mars".sopsFile = ../secrets/secrets-common.yaml;
             };
           };
       in

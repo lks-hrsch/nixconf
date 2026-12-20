@@ -30,7 +30,7 @@ _: {
     {
       # One key for all servers, registered in mercury's CrowdSec as BOUNCER_KEY_firewall.
       sops.secrets."crowdsec/firewall-bouncer-key" = {
-        sopsFile = ../../secrets/stacks-mercury.yaml;
+        sopsFile = ../../secrets/secrets-nixos.yaml;
         restartUnits = [ "crowdsec-firewall-bouncer.service" ];
         # The module's config script reads $CREDENTIALS_DIRECTORY/API_KEY_FILE (see below).
         path = lib.mkIf config.boot.isContainer "/run/secrets/crowdsec-firewall-bouncer/API_KEY_FILE";
