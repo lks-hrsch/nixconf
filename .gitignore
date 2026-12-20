@@ -6,3 +6,4 @@ reports/
 result
 result-*
 .superpowers/
+__pycache__/
