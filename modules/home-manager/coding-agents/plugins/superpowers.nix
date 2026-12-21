@@ -52,6 +52,11 @@ _: {
         };
         antigravity-cli.plugins.superpowers = superpowers-agy;
         opencode.settings.plugins = [ "${superpowers}" ];
+        agent-rules.superpowers = ''
+          # Superpowers: plan and spec locations
+          - Save plans to `.superpowers/plans/YYYY-MM-DD-<feature-name>.md` and specs to `docs/specs/YYYY-MM-DD-<topic>-design.md`, not under `docs/superpowers/`.
+          - Leave both uncommitted unless the user asks.
+        '';
       };
     };
 }

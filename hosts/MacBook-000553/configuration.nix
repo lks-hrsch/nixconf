@@ -12,5 +12,8 @@
       ];
 
       networking.hostName = "MacBook-000553";
+
+      home-manager.users.${config.flake.users.owner.username}.programs.mnemosyne.machine =
+        "MacBook-000553"; # sync shared facts
     };
 }
