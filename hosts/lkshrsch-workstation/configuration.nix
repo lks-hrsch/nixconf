@@ -121,6 +121,8 @@
         (
           { pkgs, ... }:
           {
+            programs.mnemosyne.machine = "lkshrsch-workstation"; # sync shared facts
+
             home.packages = with pkgs; [
               pkg-config
               rustdesk

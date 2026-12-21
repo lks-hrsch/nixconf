@@ -81,6 +81,7 @@ _: {
     in
     {
       programs.claude-code.skills = skillPaths // {
+        mnemosyne = ./mnemosyne;
         reflect = ./reflect;
       };
     };

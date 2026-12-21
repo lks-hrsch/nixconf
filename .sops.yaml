@@ -8,16 +8,6 @@ keys:
   - &host-lkshrsch-workstation age1pq1qycut5sxrk26wr6xq7z8gg9fmgmvtluydx0wh3ul6snfe32mgrqgersexg7wfzna5703qkm2l4jt374ncaxjg9utednqwdjhzy58fxa8q9eeh286hf98lkga6yj8fzyednapja8gc3rknpjvr225umpy8hjhgzdrctznzkwpu23yhu2ts2nusf387ss7k2k0m995e27ztf4g994tzev0m5yvtkzpmrw8t89gfzn37fkpsv4n2vjp45gntt0wnjudfdwu9s63dyqqc6szyagu4gslqj4n393khvqv9txh5hlyqngsuyuktkk925gewzysv584tqhv5kqzyw96ygzfke7qf2ylxk9pc6wecw9p3zakel88eke7nf4pwp4eq3nanrq200lpgkusv35yushfn6sshdvq54tky2vcq43hg3ja934074sqrzv5cx2vxlpjxg0vnfk9vj3yefdjht0zsjpgrrxyr5v5wk5r3w29qwwlzka9j36c5xdqsxvmgrcqkgxn8rk6hvuj7kyp2x5kclupnskr2ra8wu548fy6sz3u3x6usmnl8smwqk0y0a68h0yka8zpvc5m497nz4eyegc7pedsnnn4r5rlcw7p02xexwgvlct9pll5fdtusz7hnp23rszh90ucemd9te6ndgsk648c3g79m92ecsqxq0rvc2uzwaly4wagr4arps5qprpnypktwcp3ck5h84tz8g2pjd73ctdlqg60fgp2w75urxpjtxek4vd6w223g72cnf5c8ev3phedewdv5wyjrg4uh0aqqa46guxhx5nvj47g624nqrph9rryq3lm4r7t6d9z372pqvgrwll83ncgrw3pe2a6j4skkta6grmenkgzgky6dyaa8a6hx76cwf8r8hcffp92jzvr47qtrlrmx4uzvfq3ylds49v0uyakhlqvn5mss4gm2x3l27zzvj3ppnquxc3vxcn3ry3erzypw2a7yu3kwhfjg9ymgtadjyz2l4erdlg4ncth9lvdck8qt2nn5s3n6c620uq50fzrwan76nztueghp2tq6yd234nfycphrgk38793052u8tlm4cdwjecg4j4593jykd5ghup5d29dznf8xzc0tyy9djwpjyy8wr2lp0zumfnrxas28v2s6mhpy7eeyu82udekz69k0zem8gpye7mhfy0qkvsvz8pkkxn8gm4jfdjv5e2jk75g8m9ws82q6eem5de5twtlksm0fgxgke9y4hkve653z9k326a5yg3vm3m8slrud7smxl0n3fc30qu0wn78e7g9khp2ngzyk5hfkxmm9d6uy70pyyw9wf278jteevuluryr2z3ppnh6gh3hh9knr96zskezwjxvpeqgn37fuxjch9mxc2wz635pqjm6qhszce3pngf3095c3dzvwzfugkud8j02s2vujg9qd408c490cl9u822dy9dgdssnyhlrqm8y3n88rpamvx624y58yfpk8t0qkf2ylx9075cdrcx93hfcsfq4xkfys58lspdnwvptykzuy8d42r39v52gz7pa3h4enxp9en8m9qhdq6kzkz4hsz2nv3x4dtqk2dlwq5y209wzvft8jq6zgc6dx42pedwz3pkq2qs4rmsmfupc00ffhwre8uqugcwyrft6yc3hesngej9duecahw924vzc9vlq5wcpuerxzxvruzcp5ycxfphh3ze8w45gh7zp4qrjgl7ud0jktjaxrfqsdjycmptyl47u8mxs8dauv3qul3n45sgk677kvqk9fqhzjcf5jrz8ezgju20rv46zcx3a5z9n7l90n9345qetnjaw9zparyhmtepaykz642ajvdlnrcma9d038z238nvlur430r32h99x2vdn4tsnd9ycvl60umkxq8n09ns9xpspdjpdhh55zuq92wfwaczpll34f5wz6ss7
 
 creation_rules:
-  - path_regex: secrets/mnemosyne-deimos\.yaml$
-    key_groups: [{ age: [*primary-age-key, *host-deimos] }]
-  - path_regex: secrets/mnemosyne-lkshrsch-mb-pro-m1\.yaml$
-    key_groups: [{ age: [*primary-age-key] }]
-  - path_regex: secrets/mnemosyne-lkshrsch-thinkpad-e590\.yaml$
-    key_groups: [{ age: [*primary-age-key] }]
-  - path_regex: secrets/mnemosyne-lkshrsch-workstation\.yaml$
-    key_groups: [{ age: [*primary-age-key, *host-lkshrsch-workstation] }]
-  - path_regex: secrets/mnemosyne-MacBook-000553\.yaml$
-    key_groups: [{ age: [*primary-age-key] }]
   - path_regex: secrets/secrets-common\.yaml$
     key_groups: [{ age: [*primary-age-key, *host-deimos, *host-phobos, *host-mercury, *host-earth, *host-lkshrsch-workstation] }]
   - path_regex: secrets/secrets-desktops\.yaml$
@@ -25,6 +15,12 @@ creation_rules:
   - path_regex: secrets/secrets-earth\.yaml$
     key_groups: [{ age: [*primary-age-key, *host-earth] }]
   - path_regex: secrets/secrets-lkshrsch-mb-pro-m1\.yaml$
+    key_groups: [{ age: [*primary-age-key] }]
+  - path_regex: secrets/secrets-lkshrsch-thinkpad-e590\.yaml$
+    key_groups: [{ age: [*primary-age-key] }]
+  - path_regex: secrets/secrets-lkshrsch-workstation\.yaml$
+    key_groups: [{ age: [*primary-age-key, *host-lkshrsch-workstation] }]
+  - path_regex: secrets/secrets-MacBook-000553\.yaml$
     key_groups: [{ age: [*primary-age-key] }]
   - path_regex: secrets/secrets-mars-deimos\.yaml$
     key_groups: [{ age: [*primary-age-key, *host-deimos] }]

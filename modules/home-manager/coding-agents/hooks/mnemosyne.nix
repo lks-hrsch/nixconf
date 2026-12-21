@@ -9,10 +9,8 @@ _: {
     }:
     let
       inherit (config.programs.mnemosyne) runner;
-      script = pkgs.runCommand "mnemosyne-hook.py" { } ''
-        ${runner.python} ${./mnemosyne.test.py} ${./mnemosyne.py}
-        cp ${./mnemosyne.py} $out
-      '';
+      inherit (import ../mcp/_mnemosyne-env.nix { inherit pkgs; }) scripts;
+      script = "${scripts}/mnemosyne_hook.py";
       hook = agent: event: {
         type = "command";
         command = "${runner} python ${script} ${agent} ${event}";

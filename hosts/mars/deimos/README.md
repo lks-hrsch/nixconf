@@ -2,8 +2,8 @@
 
 deimos is the application LXC on the `mars` TrueNAS box. It runs most
 self-hosted workloads as Podman quadlets (media, photos, AI, smart home,
-network controller). Traefik, Grafana, Loki, Prometheus, graphite-exporter and
-Gatus run natively.
+network controller). Traefik, Grafana, Loki, Prometheus, graphite-exporter,
+Gatus and Mnemosyne run natively.
 
 - NixOS (x86_64) in an Incus LXC (`marsLxcBase`), LAN IP `192.168.1.13`
 - wg0 backbone IP `10.10.1.18`, plus NetBird (`wt0`)
@@ -96,6 +96,7 @@ other UID lands in the unprivileged range.
 | :--- | :--- |
 | `traefik.nix` | Native Traefik host settings (shared module `modules/nixos/traefik.nix`, dashboard route from the server role), sops env file, `internal-ipallowlist` |
 | `monitoring.nix` | Native Grafana, Loki, Prometheus (remote-write receiver at `prometheus.deimos…`, basic auth shared with Loki, no pull jobs), graphite-exporter, the mars syslog listener and Gatus (`gatus.deimos…`, OIDC via Authelia, state in `/var/lib/gatus`). The scrapes of Grafana, Loki, Prometheus and graphite-exporter are one Alloy file (`alloy/monitoring.alloy`) |
+| `mnemosyne.nix` | Mnemosyne sync relay (`mnemosyne.deimos…`, `127.0.0.1:8765`, `internal-ipallowlist` + API key from `secrets/secrets-mars-deimos.yaml`), daily 03:30 backups (`mnemosyne-backup`) |
 | `vpn.nix` | wg0, NetBird |
 
 Alloy (`modules/nixos/alloy.nix` plus the server role) pushes logs and metrics
@@ -164,6 +165,34 @@ or another free port for new host services.
 - HEIC/HEIF previews need
   `integrations.media.convert.imagePreview.heic: true` and FFmpeg, which the
   `-slim` images lack: use the non-slim tag.
+
+### Mnemosyne (`mnemosyne.nix`)
+
+Relay for the Mnemosyne shared-surface database (shared facts) of the
+workstation and the laptops. Each machine keeps its private database locally;
+only the shared-surface database syncs through the relay via the `mnemosyne-sync`
+service (`modules/home-manager/coding-agents/mcp/mnemosyne.nix`). The relay
+stores changes encrypted and has no key. Data lives in
+`/mnt/nvme-pool/apps/mnemosyne` (owned by `apps`, `568:568`), daily backups in
+`backups/` (14 days).
+
+- **Lost relay database:** restore the newest backup, never start empty: the
+  machines don't send facts again that the relay already had, so a new machine
+  would never get them.
+
+  ```bash
+  cd /mnt/nvme-pool/apps/mnemosyne
+  systemctl stop mnemosyne
+  mkdir -p damaged && mv mnemosyne.db* damaged/ # restore fails next to old -wal/-shm files
+  bin=$(systemctl cat mnemosyne | grep -o '/nix/store/[^ ]*/bin/mnemosyne')
+  runuser -u apps -- env HOME="$PWD" MNEMOSYNE_DATA_DIR="$PWD" "$bin" restore "$(ls backups/*.db.gz | tail -1)"
+  systemctl start mnemosyne
+  ```
+
+- **New machine:** add `mnemosyne/api-key` and `mnemosyne/encryption-key` to
+  `secrets/secrets-<machine>.yaml` and set `programs.mnemosyne.machine`.
+- **Errors** of a machine's sync are in `journalctl --user -u mnemosyne-sync`
+  (Linux) or `~/Library/Logs/mnemosyne-sync.log` (macOS).
 
 ### Telemetry
 
