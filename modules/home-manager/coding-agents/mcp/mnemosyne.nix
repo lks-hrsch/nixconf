@@ -46,7 +46,10 @@ _: {
 
         # Takes notes older than half the limit. Not for the shared database: its few facts should stay as they are.
         # The timeout and token limits are the hook's: a slow or empty answer would leave notes out of the summary.
-        result=$(MNEMOSYNE_WM_TTL_HOURS=168 MNEMOSYNE_LLM_TIMEOUT=180 MNEMOSYNE_LLM_MAX_TOKENS=16000 ${runner} mnemosyne sleep --all-sessions) || exit 1
+        # At most 100 notes per summary (default 5000), as the built-in prompt always asks for 1-3 sentences; the next run takes the rest.
+        # Reasoning off: it can use up the whole token limit, and those notes would be missing without an error.
+        export MNEMOSYNE_LLM_EXTRA_BODY='{"chat_template_kwargs":{"enable_thinking":false}}'
+        result=$(MNEMOSYNE_WM_TTL_HOURS=168 MNEMOSYNE_SLEEP_BATCH=100 MNEMOSYNE_LLM_TIMEOUT=180 MNEMOSYNE_LLM_MAX_TOKENS=16000 ${runner} mnemosyne sleep --all-sessions) || exit 1
         echo "$result"
         # Mnemosyne exits 0 even when a session fails, or when it stored crude text ("aaak") because the LLM failed.
         [[ $result != *"'error_details': [{"* && $result != *"aaak'"* ]]
@@ -176,10 +179,10 @@ _: {
           };
 
           timers.mnemosyne-sleep = {
-            Unit.Description = "Daily Mnemosyne memory consolidation";
+            Unit.Description = "Mnemosyne memory consolidation every 3 hours";
             Timer = {
-              OnCalendar = "*-*-* 04:00:00";
-              Persistent = true;
+              OnStartupSec = "15min";
+              OnUnitInactiveSec = "3h";
             };
             Install.WantedBy = [ "timers.target" ];
           };
@@ -191,13 +194,8 @@ _: {
               enable = true;
               config = {
                 ProgramArguments = [ "${sleepScript}" ];
-                RunAtLoad = true; # launchd skips 04:00 when the Mac is off
-                StartCalendarInterval = [
-                  {
-                    Hour = 4;
-                    Minute = 0;
-                  }
-                ];
+                RunAtLoad = true;
+                StartInterval = 10800; # 3 h
                 StandardOutPath = "${config.home.homeDirectory}/Library/Logs/mnemosyne-sleep.log";
                 StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/mnemosyne-sleep.log";
               };

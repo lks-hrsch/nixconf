@@ -12,7 +12,7 @@ Local-first SQLite memory (`mnemosyne-memory` 4.0.0) exposed through `mnemosyne_
 - **Private DB** (`~/.local/share/mnemosyne/mnemosyne.db`): machine-local notes across all projects. `MNEMOSYNE_DEFAULT_SCOPE=global` is already set.
 - **Shared DB** (`~/.local/share/mnemosyne/shared/mnemosyne.db`): cross-machine facts synced encrypted through `deimos` (`mnemosyne_shared_*` tools).
 - **Hooks are active:** `SessionStart` injects only the current project's last session summary and the 20 newest titles from this project and from notes saved by hand in any project (nothing older, no shared-surface facts). `Stop` distils turns and extracts entities/facts/triples in the background.
-- **Daily sleep is automatic:** `mnemosyne-sleep` consolidates the private DB daily via systemd/launchd. Only call `mnemosyne_sleep` when the user explicitly asks.
+- **Sleep is automatic:** `mnemosyne-sleep` consolidates the private DB every 3 hours via systemd/launchd. Only call `mnemosyne_sleep` when the user explicitly asks.
 - **MCP-only:** Always use `mnemosyne_*` MCP tools. Never shell out to `mnemosyne` or `mnemosyne-run` from a bash tool (reserved for manual maintenance). If `mnemosyne_stats` reports an unexpected DB path, report it and ask the user to restart the session/MCP server rather than working around it via CLI.
 
 ## Recalling
