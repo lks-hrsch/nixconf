@@ -243,8 +243,10 @@ _: {
             # Top-level effortLevel only applies to legacy/custom models (gateway aliases);
             effortLevel = "xhigh";
             modelSettings = {
+              "claude-opus-5-6".effortLevel = "xhigh"; # 5.6 starts at medium, 5.5 levels don't carry over
               "claude-opus-5-5".effortLevel = "high";
               "claude-opus-5".effortLevel = "xhigh"; # fallback target of Opus 5.5
+              "claude-sonnet-5-6".effortLevel = "xhigh";
               "claude-sonnet-5-5".effortLevel = "xhigh";
               "claude-haiku-5-5".effortLevel = "xhigh";
               "claude-fable-5-1".effortLevel = "high";
