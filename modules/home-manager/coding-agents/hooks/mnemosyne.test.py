@@ -121,7 +121,7 @@ def summaries(session, data_dir=None):
 
 
 def batch(at, titles, summary, session="s", project="p"):
-    return {"session": f"claude-{session}", "harness": "claude", "project": project, "at": at, "summary": summary,
+    return {"session": f"claude-{session}", "harness": "claude", "project": project, "at": at, "summary": summary, "subagent": False,
             "observations": [{"type": "decision", "title": t, "text": f"[decision] {t}"} for t in titles]}
 
 
@@ -178,32 +178,14 @@ def test_save_batch():
     assert [r["content"] for r in summaries("s")] == ["[session_summary]\nRequest: two"]  # one per session
 
 
-def test_extract():
-    """Names and facts reach the tables search reads, and the LLM call does not hold the write lock."""
+def test_entities():
+    """Names reach the table search reads, but no facts: search ranks any note with a matching fact far too high."""
     fresh()
-    from mnemosyne.core import local_llm
-
-    def answer(prompt, temperature=0.0):
-        other = sqlite3.connect(m.DATA / "mnemosyne.db", timeout=0)
-        other.execute("BEGIN IMMEDIATE")  # raises if the hook still holds the lock
-        other.close()
-        asked.append(prompt)
-        return json.dumps({"facts": ["the relay runs on deimos"], "kg": [["relay", "runs on", "deimos"]]})
-
-    b = batch(at=f"{DAY}T10:00:00", titles=["Moved the relay to Deimos"], summary="")
-    asked, real = [], (local_llm._call_remote_llm, local_llm.LLM_ENABLED, local_llm.LLM_BASE_URL)
-    local_llm._call_remote_llm, local_llm.LLM_ENABLED, local_llm.LLM_BASE_URL = answer, True, "http://x"
-    try:
-        m.extract_facts(b, m.save_batch(b))
-    finally:
-        local_llm._call_remote_llm, local_llm.LLM_ENABLED, local_llm.LLM_BASE_URL = real
+    m.save_batch(batch(at=f"{DAY}T10:00:00", titles=["Moved the relay to Deimos"], summary=""))
     conn = sqlite3.connect(m.DATA / "mnemosyne.db")
     found = set(conn.execute("SELECT kind, value FROM annotations WHERE kind IN ('mentions', 'fact')"))
-    triples = conn.execute("SELECT subject, predicate, object FROM triples").fetchall()
     conn.close()
-    assert len(asked) == 1 and ("fact", "the relay runs on deimos") in found, (asked, found)
-    assert any(kind == "mentions" and "Deimos" in value for kind, value in found), found
-    assert triples == [("relay", "runs_on", "deimos")], triples
+    assert any("Deimos" in value for _, value in found) and all(kind == "mentions" for kind, _ in found), found
 
 
 def test_lone_surrogate():
@@ -214,7 +196,8 @@ def test_lone_surrogate():
     b = m.make_batch({"harness": "claude", "session": "t"}, "p \ud83d", reply, f"{DAY}T10:00:00")
     assert b["project"] == "p ?"
     json.dumps(b, ensure_ascii=False).encode()  # raises UnicodeEncodeError if a lone surrogate is left
-    assert len(m.save_batch(b)) == 1 and len(summaries("t")) == 1
+    m.save_batch(b)
+    assert len(rows("1 = 1")) == 2 and len(summaries("t")) == 1
 
 
 def test_failed_save_leaves_nothing():
@@ -244,8 +227,8 @@ def test_failed_save_leaves_nothing():
     finally:
         m.open_memory = real
     assert rows("1 = 1") == []
-    assert len(m.save_batch(b)) == 2 and m.save_batch(b) == []
-    assert len(rows("content LIKE '%First%'")) == 1
+    m.save_batch(b); m.save_batch(b)
+    assert len(rows("content LIKE '%First%'")) == 1 and len(rows("content LIKE '%Second%'")) == 1
 
 
 def test_capture_opens_database_before_the_llm():
@@ -297,6 +280,30 @@ def test_capture_local():
     assert (state["offset"], state["titles"]) == ("msg_1", ["Use zsh"]) and "Request: one" in state["summary"], state
     # The version before batches reads summary_id directly: new state files keep it until the rollout is done.
     assert json.loads((m.STATE / "o2.json").read_text())["summary_id"] is None
+
+
+def test_subagent():
+    """A subagent has its own transcript. Its notes are searchable, but stay out of the session start and have no summary."""
+    fresh()
+    from mnemosyne.core import local_llm
+
+    path = m.DATA / "agent-a1.jsonl"
+    path.write_text(json.dumps({"type": "user", "isSidechain": True, "message": {"content": "check the relay"}}) + "\n")
+    raw = {"session_id": "s", "transcript_path": "/main.jsonl", "cwd": "/x/proj"}
+    event = m.normalise("claude", {**raw, "agent_id": "a1", "agent_transcript_path": str(path)})
+    assert (event["session"], event["path"]) == ("s-a1", str(path)), event  # its own read position
+    assert m.normalise("claude", raw)["path"] == "/main.jsonl"
+    asked, real = [], (local_llm._call_remote_llm, local_llm.last_llm_failure)
+    reply = {"observations": [{"type": "gotcha", "title": "Relay needs a key"}], "summary": {"request": "one"}}
+    local_llm._call_remote_llm = lambda prompt, temperature=0.0: asked.append(prompt) or json.dumps(reply)
+    local_llm.last_llm_failure = lambda: ""
+    try:
+        m.capture(event)
+    finally:
+        local_llm._call_remote_llm, local_llm.last_llm_failure = real
+    assert len(asked) == 1 and "check the relay" in asked[0], asked
+    assert [r["content"] for r in rows("1 = 1")] == ["[gotcha] Relay needs a key"]
+    assert m.context("proj") == ""
 
 
 def test_capture_skips_cut_off_replies():

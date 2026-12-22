@@ -27,6 +27,7 @@ _: {
             }
           ];
           Stop = [ { hooks = [ (hook "claude" "stop") ]; } ];
+          SubagentStop = [ { hooks = [ (hook "claude" "stop") ]; } ];
         };
 
         antigravity-cli.hooks.mnemosyne = {

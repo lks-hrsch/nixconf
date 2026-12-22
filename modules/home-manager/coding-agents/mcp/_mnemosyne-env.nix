@@ -18,8 +18,8 @@ let
     MNEMOSYNE_LEXICAL_GATE_MIN = "0";
     # the default (2048) needs ~3000 instead of ~110 LLM calls per 5000 notes
     MNEMOSYNE_LLM_N_CTX = "32000";
-    # the default (3) ranks summaries so low that search misses about half of them; 1 crowds out the notes themselves
-    MNEMOSYNE_CONSOLIDATION_TIER = "2";
+    # one year: the default (a week) buries notes that are a month old, two years shows more outdated decisions
+    MNEMOSYNE_RECENCY_HALFLIFE = "8760";
     # it saves notes during sleep, and every save deletes the session's unconsolidated notes older than 7 days
     MNEMOSYNE_SLEEP_MODEL_REFRESH_ENABLED = "false";
     # not writable: without an LLM answer it would download a 656 MB model that nothing here can run

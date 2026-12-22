@@ -92,7 +92,7 @@ def clip(value, limit):
 
 
 def render_claude(row):
-    if row.get("type") not in ("user", "assistant") or row.get("isSidechain") or row.get("isMeta"):
+    if row.get("type") not in ("user", "assistant") or row.get("isMeta"):
         return ""
     content = row.get("message", {}).get("content") or ""
     out = []
@@ -208,6 +208,7 @@ def project_of(cwd):
 
 def normalise(harness, raw):
     """The fields both tools share, or None for sessions that must not be recorded."""
+    subagent = bool(raw.get("agent_transcript_path"))  # only Claude Code's SubagentStop has it
     if harness == "agy":
         session, path = raw.get("conversationId"), raw.get("transcriptPath")
         cwd = raw.get("cwd") or next(iter(raw.get("workspacePaths") or []), "")
@@ -215,10 +216,12 @@ def normalise(harness, raw):
             return None
     else:
         session, path, cwd = raw.get("session_id"), raw.get("transcript_path"), raw.get("cwd")
+        if subagent:
+            session, path = f"{session}-{raw.get('agent_id')}", raw["agent_transcript_path"]
     if not session or not cwd or Path(cwd).is_relative_to(Path.home() / ".claude-mem"):
         return None
     session = re.sub(r"[^\w-]", "_", session)
-    return {"harness": harness, "session": session, "cwd": cwd, "path": os.path.expanduser(path or ""),
+    return {"harness": harness, "session": session, "subagent": subagent, "cwd": cwd, "path": os.path.expanduser(path or ""),
             "messages": raw.get("messages") if harness == "opencode" else None}
 
 
@@ -247,6 +250,7 @@ def context(project):
                WHERE scope = 'global' AND superseded_by IS NULL AND channel_id IN (?, 'default')
                  AND (valid_until IS NULL OR julianday(valid_until) > julianday('now'))
                  AND json_extract(metadata_json, '$.type') IS NOT 'session_summary'
+                 AND json_extract(metadata_json, '$.subagent') IS NULL -- the main session notes the outcome
                ORDER BY datetime(timestamp) DESC LIMIT ?""", (project, RECENT_TITLES)).fetchall()
         last = conn.execute(
             """SELECT content, timestamp FROM working_memory
@@ -305,17 +309,18 @@ def make_batch(event, project, reply, at):
             continue
         o["type"] = o["type"] if str(o.get("type")) in TYPES else "discovery"
         observations.append({"type": o["type"], "title": redact(str(o["title"])), "text": observation_text(o)})
-    summary = summary_text(reply["summary"]) if isinstance(reply.get("summary"), dict) else ""
+    subagent = event.get("subagent", False)
+    summary = summary_text(reply["summary"]) if isinstance(reply.get("summary"), dict) and not subagent else ""
     return {"session": f"{event['harness']}-{event['session']}", "harness": event["harness"],
             "project": project.encode("utf-8", "replace").decode(),  # redact could rename it
-            "at": at, "observations": observations, "summary": summary}
+            "at": at, "observations": observations, "summary": summary, "subagent": subagent}
 
 
 RUN = "coalesce(json_extract(metadata_json, '$.run'), session_id)"  # older rows keep their session there
 
 
 def save_batch(batch):
-    """Store a batch, all or nothing, and return the (id, text) of each new note. Safe to repeat.
+    """Store a batch, all or nothing. Safe to repeat.
 
     A note is stored once per session; the session's one summary is replaced.
     """
@@ -323,18 +328,19 @@ def save_batch(batch):
 
     session, project, at = batch["session"], batch["project"], batch["at"]
     memory = open_memory(session, project, batch["harness"])
-    conn, new = memory.conn, []
+    conn = memory.conn
     with _deferred_commits(conn, immediate=True):  # one transaction
         for o in batch["observations"]:
             if conn.execute(f"SELECT 1 FROM working_memory WHERE content = ? AND {RUN} = ?", (o["text"], session)).fetchone():
                 continue
+            metadata = {"type": o["type"], "title": o["title"], "project": project}
+            if batch["subagent"]:
+                metadata["subagent"] = True
             mid = memory.remember(
                 o["text"], source="session-hook", importance=TYPES.get(o["type"], 0.5), scope="global",
-                extract_entities=True, veracity="inferred", metadata={"type": o["type"], "title": o["title"], "project": project},
+                extract_entities=True, veracity="inferred", metadata=metadata,
             )
             conn.execute("UPDATE working_memory SET timestamp = ? WHERE id = ?", (at, mid))
-            if mid:
-                new.append((mid, o["text"]))
         if batch["summary"]:
             text = SUMMARY_HEAD + batch["summary"]
             row = conn.execute(
@@ -348,22 +354,6 @@ def save_batch(batch):
                     metadata={"type": "session_summary", "project": project},
                 )
             conn.execute("UPDATE working_memory SET timestamp = ? WHERE id = ?", (at, mid))
-    return new
-
-
-def extract_facts(batch, notes):
-    """Add facts from the LLM to saved notes, so that search finds the notes by them too. Best effort.
-
-    Not with remember(extract=True): it keeps the database locked while the LLM answers.
-    """
-    if not notes:
-        return
-    from mnemosyne.core import beam, extraction
-
-    extraction.extract_facts = lambda text: extraction.extract_facts_with_triples(text)[0]  # cached: one LLM call, not two
-    memory = open_memory(batch["session"], batch["project"], batch["harness"])
-    for mid, text in notes:
-        beam._extract_and_store_facts(memory.beam, mid, text, "session-hook")
 
 
 def capture(event):
@@ -420,13 +410,12 @@ def capture(event):
                 log(f"{event['session']}: skipped a chunk after 3 unusable replies")
                 reply = {}
             batch = make_batch(event, project, reply, datetime.now(timezone.utc).replace(tzinfo=None).isoformat())
-            new = save_batch(batch)
+            save_batch(batch)
             state["titles"] = [*state["titles"], *(o["title"] for o in batch["observations"])][-40:]
             if batch["summary"]:
                 state["summary"] = SUMMARY_HEAD + batch["summary"]
             state.update(offset=end, bad_replies=0)
             save()
-            extract_facts(batch, new)
 
 
 def log(message):

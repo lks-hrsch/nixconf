@@ -105,6 +105,8 @@ _: {
           # Credentials are read from sops at start, so they stay out of the Nix store.
           mnemosyne.runner = pkgs.writeShellScript "mnemosyne-run" ''
             umask 077
+            # A project's dev shell can bring an older libstdc++; the embedding model then fails to load, without an error.
+            unset LD_LIBRARY_PATH PYTHONPATH
             export MNEMOSYNE_DATA_DIR="''${MNEMOSYNE_DATA_DIR:-${dataDir}}"
             export MNEMOSYNE_SHARED_DB_PATH="${sharedDb}"
             # Every save deletes unconsolidated notes over this limit. Notes from sync arrive unconsolidated with their
