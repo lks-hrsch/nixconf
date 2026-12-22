@@ -5,7 +5,7 @@ _: {
       # graphify ships one SKILL.md per agent plus per-agent references/, so postFetch keeps the Claude and
       # opencode pairs in the layout `graphify install` writes (minus its .graphify_version stamp). Bump the
       # version with its hash: it also pins the CLI, which ../hooks/graphify.nix runs.
-      graphifyVersion = "0.9.130";
+      graphifyVersion = "0.9.132";
       graphify = pkgs.fetchFromGitHub {
         name = "graphify-skills-${graphifyVersion}";
         owner = "Graphify-Labs";

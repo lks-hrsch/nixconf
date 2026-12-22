@@ -15,8 +15,8 @@ _: {
       mattpocockSkills = {
         owner = "mattpocock";
         repo = "skills";
-        rev = "61703f8f71d668e40369940cc95e0d758d02e67b";
-        hash = "sha256-DyMKTrOgl2y2Zzw8jMeSJmXpaeDROrUUjrPlN+H3fsM=";
+        rev = "6634aff3416b6cd9cc6ac825ab68349096ff35eb";
+        hash = "sha256-4hKYMz0//J5qbnQK8kNRJ5Vf/4oVByDMbnRZwazRuGM=";
       };
 
       mattpocock =
