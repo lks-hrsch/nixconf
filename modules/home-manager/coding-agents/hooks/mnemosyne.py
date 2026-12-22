@@ -389,9 +389,10 @@ def capture(event):
             tmp.write_text(json.dumps(state))
             tmp.replace(state_file)
 
-        # The defaults are sized for short consolidation summaries; "coding" also spends tokens on reasoning.
-        # Both are read at import.
-        os.environ.update(MNEMOSYNE_LLM_TIMEOUT="180", MNEMOSYNE_LLM_MAX_TOKENS="16000")
+        # The defaults are sized for short consolidation summaries. Reasoning off: it can use up the whole token limit.
+        # All are read at import.
+        os.environ.update(MNEMOSYNE_LLM_TIMEOUT="180", MNEMOSYNE_LLM_MAX_TOKENS="16000",
+                          MNEMOSYNE_LLM_EXTRA_BODY='{"chat_template_kwargs":{"enable_thinking":false}}')
         project = None
         rows = read_lines(path, state["offset"]) if messages is None else read_messages(messages, state["offset"])
         for end, text in chunks(rows, RENDER[event["harness"]]):
@@ -405,7 +406,7 @@ def capture(event):
                 project=project, types="|".join(TYPES), summary=state["summary"] or "none",
                 titles="; ".join(state["titles"]) or "none", transcript=text), temperature=0.0)
             failure = local_llm.last_llm_failure() or ""
-            if not answer and "no usable choices" not in failure:
+            if not answer and not re.search("no usable choices|finish_reason=length", failure):
                 # gateway down: keep the offset, the next Stop retries
                 raise RuntimeError(f"no LLM answer: {failure}")
             try:

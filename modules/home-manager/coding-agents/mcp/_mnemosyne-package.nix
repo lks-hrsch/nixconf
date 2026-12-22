@@ -15,13 +15,13 @@
 
 buildPythonApplication rec {
   pname = "mnemosyne-memory";
-  version = "4.0.0";
+  version = "4.2.5";
   pyproject = true;
 
   src = fetchPypi {
     pname = "mnemosyne_memory";
     inherit version;
-    hash = "sha256-vuTbo8Lrc/N2TIljAV7vEGnworbx+q3xcC68Rm6PXQ0=";
+    hash = "sha256-CHc4su8z4FBtOIBRrlsHR0KPBMOf/fmwSvCr9ibOPeU=";
   };
 
   build-system = [

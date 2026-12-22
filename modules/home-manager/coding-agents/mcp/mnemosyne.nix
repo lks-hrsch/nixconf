@@ -47,7 +47,7 @@ _: {
         # Takes notes older than half the limit. Not for the shared database: its few facts should stay as they are.
         # The timeout and token limits are the hook's: a slow or empty answer would leave notes out of the summary.
         # At most 100 notes per summary (default 5000), as the built-in prompt always asks for 1-3 sentences; the next run takes the rest.
-        # Reasoning off: it can use up the whole token limit, and those notes would be missing without an error.
+        # Reasoning off: it can use up the whole token limit, and Mnemosyne then stores crude text instead of a summary.
         export MNEMOSYNE_LLM_EXTRA_BODY='{"chat_template_kwargs":{"enable_thinking":false}}'
         result=$(MNEMOSYNE_WM_TTL_HOURS=168 MNEMOSYNE_SLEEP_BATCH=100 MNEMOSYNE_LLM_TIMEOUT=180 MNEMOSYNE_LLM_MAX_TOKENS=16000 ${runner} mnemosyne sleep --all-sessions) || exit 1
         echo "$result"

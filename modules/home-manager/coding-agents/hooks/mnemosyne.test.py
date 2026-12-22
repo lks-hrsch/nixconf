@@ -4,12 +4,14 @@ so a failure fails the build.
   python mnemosyne.test.py path/to/mnemosyne.py     (with the Python environment of mcp/_mnemosyne-env.nix)
 """
 
+import http.server
 import importlib.util
 import json
 import os
 import sqlite3
 import sys
 import tempfile
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -295,6 +297,41 @@ def test_capture_local():
     assert (state["offset"], state["titles"]) == ("msg_1", ["Use zsh"]) and "Request: one" in state["summary"], state
     # The version before batches reads summary_id directly: new state files keep it until the rollout is done.
     assert json.loads((m.STATE / "o2.json").read_text())["summary_id"] is None
+
+
+def test_capture_skips_cut_off_replies():
+    """A reply cut off at the token limit counts as unusable. Taken for an outage, its chunk would be retried forever."""
+    fresh()
+    from mnemosyne.core import local_llm
+
+    os.environ.pop("SSL_CERT_FILE", None)  # Nix builds point it at a missing file, which the HTTP client opens even for http://
+
+    class Gateway(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"choices": [{"finish_reason": "length", "message": {"content": "{\\"observations\\": ["}}]}')
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Gateway)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    real, local_llm.LLM_BASE_URL = local_llm.LLM_BASE_URL, f"http://127.0.0.1:{server.server_port}/v1"
+    failed = 0
+    try:
+        for _ in range(3):
+            try:
+                m.capture({"harness": "opencode", "session": "o4", "cwd": "/x/proj", "path": "",
+                           "messages": [{"id": "msg_1", "type": "user", "text": "fix it"}]})
+            except ValueError:
+                failed += 1
+    finally:
+        local_llm.LLM_BASE_URL = real
+        server.shutdown()
+    state = json.loads((m.STATE / "o4.json").read_text())
+    assert (failed, state["offset"], state["bad_replies"]) == (2, "msg_1", 0), (failed, state)
 
 
 if __name__ == "__main__":

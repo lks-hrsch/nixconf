@@ -5,7 +5,7 @@ description: Use when recalling past decisions, bugs, preferences, or cross-mach
 
 # Mnemosyne Memory
 
-Local-first SQLite memory (`mnemosyne-memory` 4.0.0) exposed through `mnemosyne_*` MCP tools, shared across Claude Code, Antigravity (`agy`), and OpenCode.
+Local-first SQLite memory (`mnemosyne-memory` 4.2.5) exposed through `mnemosyne_*` MCP tools, shared across Claude Code, Antigravity (`agy`), and OpenCode.
 
 ## How this setup works
 
