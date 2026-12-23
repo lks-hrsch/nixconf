@@ -222,13 +222,6 @@ _: {
               # Skills of Claude-only plugins, found through ~/.claude/skills.
               ++ map (deny "skill.use") [
                 "1password-environments"
-                # claude-mem (its handoff is shadowed by the shared one)
-                "backup-setup"
-                "codex-setup"
-                "learn-codebase"
-                "mem-search"
-                "mode-creator"
-                "smart-explore"
                 # claude-security
                 "attack-surface-analysis"
                 "ci-review"

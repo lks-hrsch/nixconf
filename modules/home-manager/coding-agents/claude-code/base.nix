@@ -15,70 +15,6 @@ _: {
         hash = "sha256-IYhim1zZ51UyX1V6xh3IO+0Sb1Tnh3kYG3VgPkxyTWY=";
       };
 
-      # claude-mem
-      claude-mem = pkgs.fetchFromGitHub {
-        owner = "thedotmack";
-        repo = "claude-mem";
-        rev = "86900b43ea719ccf1ed36d8a197147ab8801a27f"; # v17.4.0
-        hash = "sha256-JBakS0c+n57fAHRuG9Le4Obi8VRkukSMmnlMidc+EOU=";
-      };
-      claude-mem-plugin = pkgs.stdenvNoCC.mkDerivation {
-        pname = "claude-mem-plugin";
-        version = "17.4.0";
-        src = "${claude-mem}/plugin";
-        nativeBuildInputs = [ pkgs.unstable.bun ];
-        nodeOs = pkgs.stdenv.hostPlatform.node.platform;
-        nodeCpu = pkgs.stdenv.hostPlatform.node.arch;
-        buildPhase = ''
-          export HOME=$TMPDIR
-          bun install --frozen-lockfile --production --ignore-scripts --no-progress --os=$nodeOs --cpu=$nodeCpu
-        '';
-        installPhase = "cp -r . $out";
-        dontFixup = true;
-        outputHashMode = "recursive";
-        outputHash =
-          {
-            aarch64-darwin = "sha256-UoX/n65ZQPE8JP4lZJJTwfn4JSkOsR0JDj/Pwitylac=";
-            x86_64-linux = "sha256-qnyEtRGvnFexQmY/VYpw4pD5OoXeBBsknBb27ZEftsM=";
-          }
-          .${pkgs.stdenv.hostPlatform.system};
-      };
-      claude-mem-unusedSkills = [
-        # maintainer or release workflows for the claude-mem repo itself
-        "version-bump"
-        "release"
-        "build-and-release"
-        "childhood"
-        "oh-my-issues"
-        "ccs-align"
-        # need cmem Pro or the Screenpipe app
-        "cloud-sync"
-        "screenpipe"
-        # duplicates of superpowers' plan/execute skills and the built-in /steward
-        "make-plan"
-        "do"
-        "build"
-        "babysit"
-        # never used
-        "wowerpoint"
-        "design-is"
-        "agent-cost-report"
-        "owner-goals"
-        "request-progress"
-        "timeline-report"
-        "weekly-digests"
-        "knowledge-agent"
-        "what-the"
-        "standup"
-        "pathfinder"
-        "how-it-works"
-      ];
-      claude-mem-customised = pkgs.runCommand "claude-mem-plugin-trimmed" { } ''
-        cp -r ${claude-mem-plugin} $out
-        chmod -R u+w $out
-        ${lib.concatMapStringsSep "\n" (s: "rm -r $out/skills/${s}") claude-mem-unusedSkills}
-      '';
-
       # 1Password stays Claude-only: its skill reads .env values, and agy has no Read(**/.env) deny rule.
       # Needs Settings > Developer > "Integrate with MCP clients" in the 1Password desktop app.
       onepassword = pkgs.fetchFromGitHub {
@@ -100,39 +36,13 @@ _: {
       sops.secrets = {
         "claude-code/provider/collana/base-url" = { };
         "claude-code/provider/collana/auth-token" = { };
-        "claude-mem/env" = { };
       };
 
       home = {
-        # jq-patched, not home.file-owned: claude-mem writes other keys back at runtime (cloud-sync, mode-creator, telegram).
-        activation.claudeMemGatewaySettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          settings="$HOME/.claude-mem/settings.json"
-          if [ -f "$settings" ]; then
-            # Tier models default to haiku/sonnet, which Claude Code expands to full Anthropic IDs the gateway rejects.
-            run ${lib.getExe pkgs.jq} \
-              '.CLAUDE_MEM_PROVIDER = "claude" | .CLAUDE_MEM_CLAUDE_AUTH_METHOD = "gateway" | .CLAUDE_MEM_MODEL = "coding" | .CLAUDE_MEM_TIER_SIMPLE_MODEL = "coding" | .CLAUDE_MEM_TIER_FAST_MODEL = "coding" | .CLAUDE_MEM_TIER_SMART_MODEL = "coding" | .CLAUDE_CODE_PATH = "${config.home.profileDirectory}/bin/claude"' \
-              "$settings" > "$settings.tmp" && run mv "$settings.tmp" "$settings"
-          fi
-        '';
-
-        # Mirrors settings.env below for processes outliving the session that spawned them: the
-        # claude-mem worker keeps the env of whichever session started it, and its observer needs this.
-        sessionVariables = {
-          CLAUDE_CODE_CERT_STORE = "bundled";
-          CLAUDE_MEM_TELEMETRY = "0";
-          CLAUDE_MEM_DELIVERABLES_ENABLED = "false";
-          CLAUDE_MEM_AUTO_UPDATE = "false";
-          DISABLE_AUTOUPDATER = "1";
-        };
-
         packages =
           with pkgs;
           [
             nodejs_24
-            # claude-mem compiles its launcher with this: macOS 27 kills binaries from Bun older than 1.4.1.
-            unstable.bun
-            # claude-mem smart_outline/smart_search shell out to it (0.26 or newer)
-            unstable.tree-sitter
             # for the security-guidance and claude-security plugin hooks
             (unstable.python3.withPackages (ps: [ ps.claude-agent-sdk ]))
           ]
@@ -149,11 +59,6 @@ _: {
             text = builtins.readFile ./statusline.sh;
             executable = true;
           };
-
-          # claude-mem gateway credentials, symlinked out of the Nix store
-          ".claude-mem/.env".source =
-            config.lib.file.mkOutOfStoreSymlink
-              config.sops.secrets."claude-mem/env".path;
         }
         # HM wraps each plugin in a directory of top-level symlinks; Claude Code then skips any
         # manifest-declared hook/skill path whose realpath leaves that wrapper ("Path escapes plugin
@@ -164,6 +69,12 @@ _: {
             source = lib.mkForce src;
           }
         ) config.programs.claude-code.plugins;
+
+        # Mirrors settings.env below: opencode's claude-agent provider runs `claude` without user settings.
+        sessionVariables = {
+          CLAUDE_CODE_CERT_STORE = "bundled";
+          DISABLE_AUTOUPDATER = "1";
+        };
       };
 
       programs = {
@@ -174,7 +85,6 @@ _: {
           package = pkgs.unstable.claude-code.override { inherit (pkgs) alsa-lib; };
           # Cross-agent plugins live in ../plugins/; 1Password stays Claude-only (see above).
           marketplaces = {
-            inherit claude-mem;
             "1password" = onepassword;
             antigravity-for-claude-code = antigravity;
           };
@@ -186,7 +96,6 @@ _: {
             code-simplifier = "${official}/plugins/code-simplifier";
             hookify = "${official}/plugins/hookify";
             security-guidance = "${official}/plugins/security-guidance";
-            claude-mem = claude-mem-customised;
             "1password" = onepassword;
             inherit antigravity;
           };
@@ -273,9 +182,6 @@ _: {
             env = {
               CLAUDE_CODE_CERT_STORE = "bundled";
               CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"; # Subagents without an explicit model; a per-call model still wins.
-              CLAUDE_MEM_TELEMETRY = "0"; # Not global DO_NOT_TRACK: it costs the security-guidance plugin its sign-in.
-              CLAUDE_MEM_DELIVERABLES_ENABLED = "false"; # The v15.3.0 Stop hook copies written files to ~/.claude-mem/deliverables, *.key included.
-              CLAUDE_MEM_AUTO_UPDATE = "false"; # v15.14.0 auto-update rewrites ~/.claude/plugins behind the Nix pin.
               CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"; # Named subagents now launch as teammates.
               DISABLE_AUTOUPDATER = "1";
               CLAUDE_PLUGIN_OPTION_DEFAULT_TIER = "pro"; # antigravity plugin: agy-delegate uses Neon High, not agy's own setting
@@ -350,17 +256,6 @@ _: {
                 "mcp__plugin_1password_1password__list_local_env_files"
                 # grafana (user-scope ~/.claude.json): read-only only while it runs with --disable-write
                 "mcp__grafana__*"
-                # claude-mem: lookups only; save_memory, work_state_write and the corpus builders write
-                "mcp__plugin_claude-mem_mcp-search__search"
-                "mcp__plugin_claude-mem_mcp-search__dumb_search"
-                "mcp__plugin_claude-mem_mcp-search__timeline"
-                "mcp__plugin_claude-mem_mcp-search__get_observations"
-                "mcp__plugin_claude-mem_mcp-search__get_tool_uses"
-                "mcp__plugin_claude-mem_mcp-search__get_review_stack"
-                "mcp__plugin_claude-mem_mcp-search__work_state_read"
-                "mcp__plugin_claude-mem_mcp-search__session_start_context"
-                "mcp__plugin_claude-mem_mcp-search__list_corpora"
-                "mcp__plugin_claude-mem_mcp-search__smart_*"
                 # artifacts: reads only
                 "mcp__claude-artifacts__guide"
                 "mcp__claude-artifacts__read_*"
